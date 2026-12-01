@@ -49,6 +49,7 @@ Together: SentinelGuard adds the findings of SentinelAC, SentinelAD and Sentinel
 | **Punishments** | Ban, IP ban (IPv4, and IPv6 by /64 network), mute, warn, kick and their reversals, with durations, reasons and silent (`-s`) mode. A mistyped duration is rejected, never turned into a permanent ban. |
 | **History** | `/history` GUI, `/staffhistory`, warnings list, and a control GUI for each player. |
 | **Alt detection** | Every IP a player used is stored, so `/alts` and join alerts see accounts from all servers. Shared addresses (carrier NAT, schools, VPNs) do not link unrelated players, and an IP ban on one needs `-f`. |
+| **Banned mods** | Clients that announce a banned mod (plugin channel namespace or exact channel, or a client brand) are kicked or only reported to staff, and added to `/sus`. Exact names only, never parts of words; minimaps and tweak mods are allowed unless listed. `/sg mods <player>` shows what a client announced. Cheat clients can hide their channels: this stops the ones that announce themselves. |
 | **Suspicious list** | `/sus` GUI with reasons and history; optionally fed by SentinelAC (a threshold per check: one KillAura flag counts, movement checks need a burst), SentinelAD and SentinelAX-ray flags. |
 | **Freeze** | `/freeze` blocks movement, chat, vehicles, pearls, portals and gliding. Quitting is an instant ban; a lost connection or a non-staff kick must be followed by a return within a grace period, or it is a ban. On a network the proxy enforces it and refuses server switches. |
 | **Mute** | Chat, private messages, party/clan/faction/channel chats of common plugins, signs, books and anvil renames. |
@@ -118,6 +119,7 @@ Put the password in the URI and keep Redis off public networks.
 ### Good to know
 
 - **Keep server clocks synchronized (NTP).** Temporary bans and mutes can end a few seconds early or late if server clocks differ.
+- **Banned mods:** `guard.mods.alerts` receives banned-mod alerts (staff and admins always do); `guard.mods.bypass` exempts a player from the check.
 - **Immunity:** staff (`guard.admin.bypass`, `guard.admin`, `guard.staff`, `sus.admin` or operator) cannot be punished by other staff, also while offline: everyone seen with one of these permissions is remembered (`staff.txt`, shared through the database in network mode), and LuckPerms is asked directly when installed (the user is loaded off the main thread; the command continues once LuckPerms answers).
 - **Unknown players:** a name that has never joined any server running SentinelGuard is looked up off the main thread (Mojang in online or proxy online mode, an offline UUID otherwise); a name Mojang does not know is reported as not found.
 - **Old data:** the database cleans up old internal records automatically (`network.outbox-retention-days`, default 7).
@@ -130,6 +132,7 @@ Put the password in the URI and keep Redis off public networks.
 | Command | Purpose | Permission |
 |---|---|---|
 | `/sg status` · `stats` · `reload` · `import-legacy` · `version` | Plugin status, statistics, reload, legacy import. | `guard.admin` |
+| `/sg mods <player>` | Client brand and announced mod channels, with the rule each one breaks. | `guard.staff` |
 | `/ban <player> [duration] [reason] [-s]` | Ban a player. | `guard.ban` |
 | `/unban <player> [reason] [-s]` | Remove a ban. | `guard.unban` |
 | `/ipban <player\|ip> [duration] [reason] [-s]` | Ban an IP address. | `guard.ipban` |

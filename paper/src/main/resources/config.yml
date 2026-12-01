@@ -147,6 +147,30 @@ alts:
   alert-on-shared-ips: false
 
 # Freeze System Settings
+# ---------------------------------------------------------------- taqiqlangan modlar
+# Klient o'z modlarining kanallarini e'lon qiladi. Kanal nomi yoki uning namespace'i shu ro'yxatda bo'lsa, bu
+# taqiqlangan mod. Faqat to'liq nom solishtiriladi (qism-so'z emas): "baritone" "innocent:baritone" ga mos kelmaydi.
+# Cheat klientlar kanalini yashira oladi: bu o'zini e'lon qilgan modlarni to'xtatadi, to'liq mod ro'yxati emas.
+# Minimap (xaerominimap, journeymap) va tweak modlar ruxsat etilgan, kerak bo'lsa shu yerga qo'shing.
+# /sg mods <nik> o'yinchi e'lon qilgan brend va kanallarni ko'rsatadi.
+mods:
+  enabled: true
+  # kick: o'yinchi kick-message bilan chiqariladi (modni o'chirib qayta kira oladi).
+  # alert: faqat staff'ga xabar (guard.staff, guard.admin, guard.mods.alerts), boshqa hech narsa qilinmaydi.
+  action: kick
+  # O'yinchini /sus ro'yxatiga ham yozish (staff keyin ko'rishi uchun).
+  add-sus: true
+  # Klient kanallarining bir qismini kirgandan keyin yuboradi: shuncha tickdan so'ng yana tekshiriladi.
+  join-check-delay-ticks: 20
+  blacklisted-channels: ['baritone:channel']
+  blacklisted-namespaces: [baritone, meteor-client, meteor, wurst, liquidbounce, aristois, impact, futureclient, rusherhack,
+                           thunderhack, freecam, bleachhack, salhack, kamiblue, inertia, xray, advancedxray]
+  # Klient brendi (F3 da ko'rinadi: vanilla, fabric, forge, lunarclient...). To'liq nom, katta-kichik harf farqsiz.
+  blacklisted-brands: []
+  kick-message: "&cTaqiqlangan mod aniqlandi: &e{mod}\n&7Uni o'chirib, qaytadan kiring."
+  # {player} {mod} {channel} {action}
+  alert-format: "&8[&cMOD&8] &e{player} &7taqiqlangan mod: &c{mod} &8({action}, {channel})"
+
 freeze:
   title: "&c&lMUZLATILDINGIZ!"
   subtitle: "&eTekshiruv uchun Discord serverimizga kiring!"

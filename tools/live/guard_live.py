@@ -201,7 +201,7 @@ def main():
         r.gp('grant Helper guard.ban'); r.gp('grant Helper guard.mute'); r.gp('grant Helper guard.ipban')
         r.gp('grant Helper guard.warn'); r.gp('grant Helper sus.admin.none'); r.gp('grant Mod guard.staff')
         r.cmd('gamerule doDaylightCycle false')
-        scenarios = [('walk', walk), ('commands', commands), ('mute', mute), ('freeze', freeze), ('ac', ac), ('ip', ip_rules)]
+        scenarios = [('walk', walk), ('commands', commands), ('mute', mute), ('freeze', freeze), ('ac', ac), ('mods', mods), ('ip', ip_rules)]
         for name, fn in scenarios:
             if (a.only and name not in a.only.split(',')) or (name == 'walk' and 'walk' not in a.only):
                 continue
@@ -477,6 +477,32 @@ def ac(r):
     # rare-combat rule (3 or 2 flags), far below the old flat 10 flags per minute
     check('ac-combat-flags-reach-sus-list', re.search(r'sentinelac: (reach|hitboxes) \(\d+x / 5 daq\)', out.lower()) is not None, out)
     bot.send('quit'); r.gone('Reacher')
+
+
+def mods(r):
+    """Banned mods: a client that announces a banned mod's channel is kicked by Guard (SentinelAC no longer does it),
+    staff are told and the player lands on the sus list; minimaps and look-alike names are not touched."""
+    staff = r.bot('Mod')
+    modder = r.bot('Modder')
+    ms, mm = staff.mark(), modder.mark()
+    modder.send('register meteor-client:sync')
+    kick = modder.expect(r'^KICK .*', 10, mm)
+    check('banned-mod-channel-kicks', kick is not None and 'Taqiqlangan mod' in kick.group(0) and 'meteor-client:*' in kick.group(0),
+          kick.group(0) if kick else 'no kick')
+    check('banned-mod-kick-not-from-sentinelac', not modder.seen(r'klient kanali', mm))
+    check('banned-mod-staff-alert', staff.expect(r'taqiqlangan mod: meteor-client:\*', 6, ms) is not None)
+    time.sleep(1)
+    check('banned-mod-on-sus-list', 'taqiqlangan mod' in r.gp('sus Modder').lower(), r.gp('sus Modder'))
+    r.gone('Modder')
+    mapper = r.bot('Mapper')
+    mp = mapper.mark()
+    mapper.send('register xaerominimap:main,innocent:wurst,wurstplus:x')
+    time.sleep(4)
+    check('allowed-and-look-alike-channels-not-kicked', not mapper.seen(r'^KICK', mp) and not mapper.seen(r'^END', mp))
+    rejoin = r.bot('Modder')  # kicked, not banned: joins again without the mod
+    check('banned-mod-kick-is-not-a-ban', rejoin is not None and 'banned=false' in r.state('Modder'), r.state('Modder'))
+    for b, n in ((mapper, 'Mapper'), (rejoin, 'Modder'), (staff, 'Mod')):
+        b.send('quit'); r.gone(n)
 
 
 def ip_rules(r):

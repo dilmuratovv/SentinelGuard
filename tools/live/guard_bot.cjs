@@ -1,7 +1,7 @@
 // Test-only bot for the SentinelGuard live test. Localhost, offline mode. Never point it at a real server.
 // usage: node guard_bot.cjs <host> <port> <name> <version>
 // stdin: "cmd <command>", "chat <text>", "move <dx> <dy> <dz>", "quit", "hang", "sign <x> <y> <z> <text>",
-//        "book <slot> <text>", "rename <name>", "attack <entityId>".
+//        "book <slot> <text>", "rename <name>", "attack <entityId>", "register <ns:path,...>".
 // stdout: JOINED, CHAT <text>, KICK <reason>, POS <x> <y> <z>, OPEN_SIGN <x> <y> <z>, END.
 const mc = require('minecraft-protocol');
 const readline = require('node:readline');
@@ -75,6 +75,9 @@ readline.createInterface({input: process.stdin}).on('line', line => {
       break;
     }
     case 'quit': client.end(); break;
+    case 'register': // announce plugin channels, as a mod would: "register a:b,c:d"
+      client.write('custom_payload', {channel: 'minecraft:register', data: Buffer.from(arg.split(',').join('\0'), 'utf8')});
+      say('REGISTERED ' + arg); break;
     case 'hang': hanging = true; say('HANGING'); break;
     case 'sign': {
       const [x, y, z, ...words] = rest;

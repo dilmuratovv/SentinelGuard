@@ -49,6 +49,27 @@ public class GuardCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
 
+            if (sub.equals("mods")) {
+                if (!sender.hasPermission("guard.staff") && !sender.hasPermission("guard.admin") && !sender.isOp()) {
+                    sender.sendMessage(config.getMessage("no-permission"));
+                    return true;
+                }
+                if (args.length != 2) {
+                    sender.sendMessage(config.colorize("&cFoydalanish: &f/sg mods <o'yinchi>"));
+                    return true;
+                }
+                org.bukkit.entity.Player target = org.bukkit.Bukkit.getPlayerExact(args[1]);
+                if (target == null || plugin.getModGuard() == null) {
+                    sender.sendMessage(config.getMessage("player-not-found"));
+                    return true;
+                }
+                sender.sendMessage(config.colorize("&8============================================="));
+                sender.sendMessage(config.colorize("&e" + target.getName() + " &7e'lon qilgan klient va kanallar &8(to'liq mod ro'yxati emas)"));
+                for (String line : plugin.getModGuard().describe(target)) sender.sendMessage(config.colorize("&7▎ &f") + line);
+                sender.sendMessage(config.colorize("&8============================================="));
+                return true;
+            }
+
             if (sub.equals("status")) {
                 if (!sender.hasPermission("guard.admin") && !sender.isOp()) {
                     sender.sendMessage(config.getMessage("no-permission"));
@@ -68,6 +89,7 @@ public class GuardCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage(config.colorize("&7▎ &fSentinelAC: " + (plugin.isAcConnected() ? "&aulangan" : "&7ulanmagan")));
                 sender.sendMessage(config.colorize("&7▎ &fSentinelAD: " + (plugin.isAdConnected() ? "&aulangan" : "&7ulanmagan")));
                 sender.sendMessage(config.colorize("&7▎ &fSentinelAX-ray flaglari: " + (plugin.isXrayConnected() ? "&aulangan" : "&7ulanmagan")));
+                sender.sendMessage(config.colorize("&7▎ &fTaqiqlangan modlar: &b" + (plugin.getModGuard() == null ? "-" : plugin.getModGuard().status())));
                 for (String name : List.of("SentinelAX-ray", "SentinelAE")) {
                     sender.sendMessage(config.colorize("&7▎ &f" + name + ": &b" + plugin.protectionStatus(name)));
                 }
@@ -136,6 +158,7 @@ public class GuardCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(config.colorize("&7▎ &e/sg reload &8- &fPlaginni qayta yuklash"));
         sender.sendMessage(config.colorize("&7▎ &e/sg stats &8- &fServer statistikasi"));
         sender.sendMessage(config.colorize("&7▎ &e/sg status &8- &fBaza / tarmoq holati"));
+        sender.sendMessage(config.colorize("&7▎ &e/sg mods <nik> &8- &fKlient brendi va mod kanallari"));
         sender.sendMessage(config.colorize("&7▎ &e/sg import-legacy &8- &fpunishments.yml ni bazaga ko'chirish"));
         sender.sendMessage(config.colorize("&7▎ &e/sg version &8- &fPlagin versiyasi"));
         sender.sendMessage(config.colorize("&8============================================="));
@@ -145,9 +168,13 @@ public class GuardCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return Arrays.asList("reload", "version", "stats", "status", "import-legacy", "help", "info").stream()
+            return Arrays.asList("reload", "version", "stats", "status", "mods", "import-legacy", "help", "info").stream()
                     .filter(s -> s.startsWith(args[0].toLowerCase()))
                     .collect(Collectors.toList());
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("mods")) {
+            return org.bukkit.Bukkit.getOnlinePlayers().stream().map(org.bukkit.entity.Player::getName)
+                    .filter(n -> n.toLowerCase().startsWith(args[1].toLowerCase())).collect(Collectors.toList());
         }
         return Collections.emptyList();
     }

@@ -38,6 +38,7 @@ public class GuardPlugin extends JavaPlugin {
     private SusManager susManager;
     private FreezeManager freezeManager;
     private ChatInputListener chatInputListener;
+    private uz.sentinel.guard.paper.mods.ModGuard modGuard;
     private uz.sentinel.guard.paper.util.StaffRegistry staffRegistry;
     private BukkitTask autoSaveTask;
     private uz.sentinel.guard.paper.integration.SentinelAcHook sentinelAcHook;
@@ -91,6 +92,9 @@ public class GuardPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new FreezeListener(this), this);
         Bukkit.getPluginManager().registerEvents(this.chatInputListener, this);
         Bukkit.getPluginManager().registerEvents(new CommandOverrideListener(this), this);
+        this.modGuard = new uz.sentinel.guard.paper.mods.ModGuard(this);
+        Bukkit.getPluginManager().registerEvents(this.modGuard, this);
+        this.modGuard.reload();
 
         // Register commands
         registerCommands();
@@ -288,6 +292,7 @@ public class GuardPlugin extends JavaPlugin {
         if (sentinelXrayHook != null) sentinelXrayHook.close();
         if (sentinelAdHook != null) sentinelAdHook.close();
         if (sentinelAcHook != null) sentinelAcHook.close();
+        if (modGuard != null) modGuard.close();
         if (networkRetryTask != null) networkRetryTask.cancel();
         if (this.autoSaveTask != null) {
             this.autoSaveTask.cancel();
@@ -321,6 +326,9 @@ public class GuardPlugin extends JavaPlugin {
         }
         if (this.sentinelAcHook != null) {
             this.sentinelAcHook.clearRules();
+        }
+        if (this.modGuard != null) {
+            this.modGuard.reload();
         }
         if (this.punishmentManager != null) {
             this.punishmentManager.loadData();
@@ -371,6 +379,10 @@ public class GuardPlugin extends JavaPlugin {
 
     public FreezeManager getFreezeManager() {
         return freezeManager;
+    }
+
+    public uz.sentinel.guard.paper.mods.ModGuard getModGuard() {
+        return modGuard;
     }
 
     public ChatInputListener getChatInputListener() {

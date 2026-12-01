@@ -67,6 +67,12 @@ permissions:
   sus.admin:
     description: Legacy permission for sus monitoring and freeze.
     default: op
+  guard.mods.bypass:
+    description: Banned-mod check does not apply (trusted clients).
+    default: false
+  guard.mods.alerts:
+    description: Receive banned-mod alerts (guard.staff and guard.admin receive them too).
+    default: op
 
 commands:
   ban:

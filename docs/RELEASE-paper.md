@@ -1,4 +1,22 @@
-SentinelGuard 2.3.2 for Paper: the moderation hub of the Sentinel suite. This release closes the escape routes and
+SentinelGuard 2.4.0 for Paper: banned mods are Guard's job now.
+
+**2.4.0:** clients that announce a banned mod are handled by Guard (before, SentinelAC kicked them on its own, without
+telling staff or `/sus`). New `mods:` section in `config.yml` (an existing config without it uses the defaults below; copy the section from the default config to change them):
+- `blacklisted-namespaces` / `blacklisted-channels`: plugin channels a client announces (on join, a moment later and on
+  every later registration), matched as a whole namespace or an exact channel, never as part of a word
+  (`baritone` does not match `innocent:baritone`). Defaults: baritone, meteor-client, meteor, wurst, liquidbounce,
+  aristois, impact, futureclient, rusherhack, thunderhack, freecam, bleachhack, salhack, kamiblue, inertia, xray,
+  advancedxray. Minimaps (xaerominimap, journeymap) and tweak mods are allowed unless you add them.
+- `blacklisted-brands`: client brands (exact, case-insensitive), empty by default.
+- `action: kick` (the player can join again without the mod; it is not a ban) or `alert` (staff only).
+- staff with `guard.staff`, `guard.admin` or `guard.mods.alerts` get an alert; `add-sus: true` puts the player on `/sus`;
+  `guard.mods.bypass` exempts trusted clients.
+- `/sg mods <player>` lists the brand and channels a client announced and the rule each one breaks; `/sg status` shows
+  the count. Cheat clients can hide their channels: this stops the mods that announce themselves.
+
+Use it with SentinelAC 2.9.0, which no longer kicks for plugin channels.
+
+**Earlier in 2.3:** the moderation hub of the Sentinel suite. This release closes the escape routes and
 loopholes a determined player or a careless command could use.
 
 **2.3.2:** vanilla's ban commands can no longer go around Guard: `/minecraft:ban`, `/minecraft:ban-ip`, `/minecraft:pardon`, `/minecraft:pardon-ip` and the unprefixed `/pardon-ip` are Guard commands now, from the console and command blocks too (before, only players typing them were redirected, and `/pardon-ip`, `/minecraft:ban-ip` were not), so every ban gets Guard's record, staff immunity and network sync. `/minecraft:kick` deliberately stays vanilla: plugins such as anticheats use it, and a frozen player kicked that way must still come back or be banned. Checking whether an offline player is staff with LuckPerms no longer stalls the server: the user is loaded from LuckPerms storage off the main thread and the command continues when the answer is there (before, the main thread waited up to 400 ms and then fell back to the local registry, so staff known only to LuckPerms storage could be banned when the storage was slower).
