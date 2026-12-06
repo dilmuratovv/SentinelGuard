@@ -1,4 +1,16 @@
-SentinelGuard 2.4.0 for Paper: banned mods are Guard's job now.
+SentinelGuard 2.4.1 for Paper: exact names for `/kick` and `/freeze`, and staff kicks never ban a frozen player.
+
+**2.4.1:**
+- `/kick` and `/freeze` took the first online player whose name *starts* with what was typed, so `/kick Al` could kick
+  `Alex` when no `Al` was online. Both now match the whole name only (on a network the player can still be on another
+  server, and `/unfreeze` still works on an offline player).
+- A kick from the GUI (player menu and quick punish) and the automatic kick after too many warnings counted as "left
+  while frozen", so a frozen player kicked that way was banned if they did not come back in time. They now work like
+  `/kick`: the freeze is kept and they are frozen again when they return, with no ban.
+- A reason typed in chat for the `/sus` menu is now handled on the main thread. Before, the sus list was changed
+  and permissions were checked on the chat thread, at the same time as the server was using them.
+- Dates on ban screens, mute messages and history were formatted with a shared formatter that is not thread-safe; with
+  logins and chat at the same moment a date could come out wrong. Fixed.
 
 **2.4.0:** clients that announce a banned mod are handled by Guard (before, SentinelAC kicked them on its own, without
 telling staff or `/sus`). New `mods:` section in `config.yml` (an existing config without it uses the defaults below; copy the section from the default config to change them):
@@ -72,4 +84,4 @@ scenarios, each with an unmuted or unfrozen control), and on a Velocity network 
 One JAR for Paper 1.21 through 26.3 (Java 21; Java 25 on 26.x). Upgrade the Velocity plugin to 2.3.0 too: it now
 enforces freeze across the network.
 
-The attached JAR is signed with the Sentinel suite certificate (`CN=Sentinel Suite`, SHA-256 `64:10:FE:2E:43:F2:23:F6:BD:55:94:BA:20:26:F2:54:0B:36:D7:26:F1:2D:69:4E:4C:B5:BF:22:03:C3:82:91`, self-signed). Check with `jarsigner -verify -certs SentinelGuard-2.3.1-paper.jar`. Checksums are in `SHA256SUMS.txt`.
+The attached JAR is signed with the Sentinel suite certificate (`CN=Sentinel Suite`, SHA-256 `64:10:FE:2E:43:F2:23:F6:BD:55:94:BA:20:26:F2:54:0B:36:D7:26:F1:2D:69:4E:4C:B5:BF:22:03:C3:82:91`, self-signed). Check with `jarsigner -verify -certs SentinelGuard-2.4.1-paper.jar`. Checksums are in `SHA256SUMS.txt`.

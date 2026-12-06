@@ -41,7 +41,8 @@ public class FreezeCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        Player online = Bukkit.getPlayer(args[0]);
+        // Exact name only: getPlayer(String) also matches a name prefix and would freeze someone else.
+        Player online = Bukkit.getPlayerExact(args[0]);
         UUID targetUuid;
         String targetName;
         if (online != null && online.isOnline()) {

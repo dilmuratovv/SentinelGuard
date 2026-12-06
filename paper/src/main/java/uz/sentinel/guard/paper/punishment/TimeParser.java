@@ -1,14 +1,16 @@
 package uz.sentinel.guard.paper.punishment;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class TimeParser {
     private static final Pattern TIME_PATTERN = Pattern.compile("(?i)^(\\d+)\\s*(s|sec|seconds?|m|min|minutes?|h|hour|hours?|d|day|days?|w|week|weeks?|mo|month|months?|y|year|years?)$");
     private static final Pattern COMBINED_PATTERN = Pattern.compile("(?i)(\\d+)(mo|s|m|h|d|w|y)");
-    private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("dd.MM.yyyy HH:mm");
+    /** Thread-safe: ban screens and mute messages are built on login and chat threads at the same time. */
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
 
     /**
      * Checks whether a single token or string represents a time duration.
@@ -172,7 +174,7 @@ public class TimeParser {
         if (timestamp <= 0) {
             return "Hech qachon";
         }
-        return DATE_FORMAT.format(new Date(timestamp));
+        return DATE_FORMAT.format(Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()));
     }
 
     /**

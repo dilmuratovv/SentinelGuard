@@ -1,5 +1,6 @@
-SentinelGuard 2.4.0 for Velocity: the proxy now enforces freeze across the network.
+SentinelGuard 2.4.1 for Velocity: the proxy now enforces freeze across the network.
 
+- 2.4.1: same as 2.4.0 on the proxy (the fixes are on Paper); version aligned with the Paper JAR.
 - 2.4.0: same as 2.3.2 on the proxy (banned mods are checked on each Paper server); version aligned with the Paper JAR.
 - 2.3.2: same as 2.3.1 on the proxy (the fixes are on Paper); version aligned with the Paper JAR.
 - 2.3.1: database connections are probed every 20 s and replaced after 240 s (no more idle-timeout warnings).

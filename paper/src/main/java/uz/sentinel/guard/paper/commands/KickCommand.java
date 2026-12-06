@@ -48,7 +48,8 @@ public class KickCommand implements CommandExecutor, TabCompleter {
         }
 
         String reason = reasonTokens.isEmpty() ? "Moderator tomonidan chiqarildingiz" : String.join(" ", reasonTokens).trim();
-        Player targetPlayer = Bukkit.getPlayer(targetName);
+        // Exact name only: getPlayer(String) also matches a name prefix ("Al" -> "Alex") and would kick someone else.
+        Player targetPlayer = Bukkit.getPlayerExact(targetName);
 
         if (targetPlayer == null || !targetPlayer.isOnline()) {
             // Network mode: the player may be on another server; the KICK row is carried out where they are.

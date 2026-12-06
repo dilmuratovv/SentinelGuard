@@ -425,6 +425,7 @@ public class PunishmentManager {
                 plugin.getPunishmentFormatter().broadcastPunishment(rec);
                 Player targetPlayer = Bukkit.getPlayer(targetUuid);
                 if (targetPlayer != null) {
+                    plugin.getFreezeManager().markStaffKick(targetUuid); // follows a staff warn: keeps a freeze, no auto-ban
                     targetPlayer.kickPlayer(plugin.getConfigManager().colorize("&cKo'p ogohlantirish sababli serverdan chiqarildingiz!"));
                 }
             });

@@ -183,6 +183,7 @@ public class GUIListener implements Listener {
                     plugin.getPunishmentManager().createPunishment(PunishmentType.KICK,
                             targetPlayer.getUniqueId(), targetPlayer.getName(), DataFiles.ip(targetPlayer),
                             player, kickReason, 0, false, rec -> plugin.getPunishmentFormatter().broadcastPunishment(rec));
+                    plugin.getFreezeManager().markStaffKick(targetPlayer.getUniqueId()); // a staff kick keeps a freeze, no auto-ban
                     targetPlayer.kickPlayer(config.colorize("&c" + kickReason));
                     player.closeInventory();
                 } else {
@@ -305,6 +306,7 @@ public class GUIListener implements Listener {
                         plugin.getPunishmentManager().createPunishment(PunishmentType.KICK,
                                 targetPlayer.getUniqueId(), targetPlayer.getName(), ip, player, kickReason, 0, false,
                                 rec -> plugin.getPunishmentFormatter().broadcastPunishment(rec));
+                        plugin.getFreezeManager().markStaffKick(targetPlayer.getUniqueId()); // a staff kick keeps a freeze, no auto-ban
                         targetPlayer.kickPlayer(config.colorize("&c" + kickReason));
                         player.closeInventory();
                     } else {
