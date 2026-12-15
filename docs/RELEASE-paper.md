@@ -1,4 +1,13 @@
-SentinelGuard 2.4.1 for Paper: exact names for `/kick` and `/freeze`, and staff kicks never ban a frozen player.
+SentinelGuard 2.5.0 for Paper: banned-mod screens show real mod names, a reload never kicks anyone, repeated mod alerts are folded into one line, and an outdated config.yml is reported at start.
+
+**2.5.0:**
+- **Readable names.** The kick screen and the staff alert say "Litematica (servux)" or "Xaero's Minimap" instead of `servux:*` or `xaerominimap:*`; the technical rule stays in brackets and in the console. Names come from `mods.display-names` (a rule without a name is shown as it is). New placeholder `{rule}` in `mods.kick-message` and `mods.alert-format`.
+- **`/sg reload` no longer kicks.** Reloading re-checks every online player; before, a player with a banned mod (staff too) was kicked on the spot. Now they are only reported to staff and put on `/sus`, and the kick comes the next time they join.
+- **Repeated alerts are folded.** The first alert for a player and mod goes to staff at once; the same player rejoining within `mods.alert-merge-seconds` (default 60, `0` = every time) is counted and shown as `(+N marta)` on the next alert.
+- **Outdated config is reported.** A plugin update never adds sections to an existing `config.yml`, so a missing `mods:` section silently switched banned-mod blocking off. At start the log now lists every section or key the default config has and yours lacks (`mods`, `mods.action`...), says so, and writes the default config next to it as `config.new.yml`. `config.yml` is never changed. A missing `mods:` section also logs its own warning.
+- More default banned namespaces: cheat clients (lambda, phobos, konas, gamesense, osiris, ...), automation mods (clickcrystals, autofish, autototem, killaura, ...) and x-ray/ESP mods (oreesp, xraymod, orexray, ...). Only used when your config has no `mods:` list of its own.
+- `settings.sound-effects` is not read by any code; it stays in the file so old configs remain valid and is marked "not used".
+
 
 **2.4.1:**
 - `/kick` and `/freeze` took the first online player whose name *starts* with what was typed, so `/kick Al` could kick
