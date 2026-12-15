@@ -32,7 +32,11 @@ public final class ModGuard implements Listener {
     private final GuardPlugin plugin;
     private volatile ModPolicy policy = new ModPolicy(List.of(), List.of(), List.of(), s -> { });
     private volatile boolean enabled, kick, addSus;
+    /** True only while reload() inspects the players already online: that pass reports but never kicks. */
+    private volatile boolean reloading;
     private volatile int delayTicks;
+    /** Human-readable mod names by namespace / channel / "brand:x" (mods.display-names), lower case keys. */
+    private volatile Map<String, String> names = Map.of();
     private final Map<UUID, BukkitTask> rechecks = new HashMap<>();
     /** Players already handled this session (one alert / kick per player, not one per channel). */
     private final Set<UUID> handled = new HashSet<>();
@@ -42,7 +46,12 @@ public final class ModGuard implements Listener {
 
     public void reload() {
         ConfigurationSection c = plugin.getConfig().getConfigurationSection("mods");
-        if (c == null) { enabled = false; return; }
+        if (c == null) {
+            enabled = false;
+            plugin.getLogger().warning("config.yml has no 'mods:' section: banned-mod blocking is OFF. Copy the 'mods:' block from the"
+                    + " plugin's default config.yml (an old config is not updated automatically).");
+            return;
+        }
         enabled = c.getBoolean("enabled", true);
         String action = c.getString("action", "kick").trim().toLowerCase(Locale.ROOT);
         if (!action.equals("kick") && !action.equals("alert")) {
@@ -55,8 +64,19 @@ public final class ModGuard implements Listener {
         policy = new ModPolicy(c.getStringList("blacklisted-channels"), c.getStringList("blacklisted-namespaces"),
                 c.getStringList("blacklisted-brands"),
                 bad -> plugin.getLogger().warning("mods: ignored invalid entry '" + bad + "' (use namespace or namespace:path, lower case)"));
+        Map<String, String> n = new HashMap<>();
+        ConfigurationSection dn = c.getConfigurationSection("display-names");
+        if (dn != null) for (String k : dn.getKeys(false)) {
+            String v = dn.getString(k);
+            if (v != null && !v.isBlank()) n.put(k.toLowerCase(Locale.ROOT), v.trim());
+        }
+        names = Map.copyOf(n);
         handled.clear();
-        if (enabled) for (Player p : Bukkit.getOnlinePlayers()) inspectAll(p);
+        // A reload must not kick everyone online at once (staff included): players already in the game are only
+        // reported to staff and /sus now, and are checked again, with a kick, the next time they join.
+        reloading = true;
+        try { if (enabled) for (Player p : Bukkit.getOnlinePlayers()) inspectAll(p); }
+        finally { reloading = false; }
     }
 
     public void close() {
@@ -114,13 +134,14 @@ public final class ModGuard implements Listener {
     private void inspect(Player p, String what, Optional<String> rule) {
         if (!enabled || rule.isEmpty() || !p.isOnline() || p.hasPermission(BYPASS) || !handled.add(p.getUniqueId())) return;
         detections++;
-        String mod = rule.get();
+        String ruleText = rule.get();
+        String mod = displayName(ruleText);
         String clean = what.replaceAll("[^A-Za-z0-9:/._ -]", "?");
-        plugin.getLogger().info("Banned mod: " + p.getName() + " " + clean + " (rule " + mod + ", action " + (kick ? "kick" : "alert") + ")");
+        plugin.getLogger().info("Banned mod: " + p.getName() + " " + clean + " (rule " + ruleText + ", action " + (kick ? "kick" : "alert") + ")");
         var cfg = plugin.getConfigManager();
         String alert = cfg.colorize(plugin.getConfig().getString("mods.alert-format",
                         "&8[&cMOD&8] &e{player} &7taqiqlangan mod: &c{mod} &8({action})")
-                .replace("{player}", p.getName()).replace("{mod}", mod).replace("{channel}", clean)
+                .replace("{player}", p.getName()).replace("{mod}", mod).replace("{rule}", ruleText).replace("{channel}", clean)
                 .replace("{action}", kick ? "kick" : "alert"));
         for (Player staff : Bukkit.getOnlinePlayers()) {
             if (staff != p && (staff.hasPermission(ALERTS) || staff.hasPermission("guard.staff") || staff.hasPermission("guard.admin"))) staff.sendMessage(alert);
@@ -128,13 +149,26 @@ public final class ModGuard implements Listener {
         if (addSus && plugin.getSusManager() != null) {
             plugin.getSusManager().addSus(p.getUniqueId(), p.getName(), "Taqiqlangan mod: " + mod, "SentinelGuard", n -> { });
         }
-        if (kick) {
+        if (kick && !reloading) {
             kicks++;
             String msg = cfg.colorize(plugin.getConfig().getString("mods.kick-message",
-                    "&cTaqiqlangan mod aniqlandi: &e{mod}\n&7Uni o'chirib, qaytadan kiring.").replace("{mod}", mod));
+                    "&cTaqiqlangan mod aniqlandi: &e{mod}\n&7Uni o'chirib, qaytadan kiring.").replace("{mod}", mod).replace("{rule}", ruleText));
             // not from inside the join or registration callback that found it
             Bukkit.getScheduler().runTask(plugin, () -> { if (p.isOnline() && !p.hasPermission(BYPASS)) p.kickPlayer(msg); });
         }
+    }
+
+    /** The readable name for a rule ("servux:*" -> "Litematica"), or the rule itself when none is configured. */
+    String displayName(String rule) {
+        Map<String, String> n = names;
+        String key = rule.toLowerCase(Locale.ROOT);
+        String found = n.get(key);
+        if (found == null && key.endsWith(":*")) found = n.get(key.substring(0, key.length() - 2));
+        if (found == null) {
+            int colon = key.indexOf(':');
+            if (colon > 0 && !key.startsWith("brand:")) found = n.get(key.substring(0, colon));
+        }
+        return found == null ? rule : found;
     }
 
     /** For /sg mods <player>: what the client declared, with the rule each entry breaks. */

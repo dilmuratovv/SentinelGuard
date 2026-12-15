@@ -164,10 +164,42 @@ mods:
   join-check-delay-ticks: 20
   blacklisted-channels: ['baritone:channel']
   blacklisted-namespaces: [baritone, meteor-client, meteor, wurst, liquidbounce, aristois, impact, futureclient, rusherhack,
-                           thunderhack, freecam, bleachhack, salhack, kamiblue, inertia, xray, advancedxray]
+                           thunderhack, freecam, bleachhack, salhack, kamiblue, inertia, xray, advancedxray,
+                           lambda, phobos, 3arthh4ck, konas, gamesense, osiris, cosmos, wolfram, huzuni, novoline, astolfo,
+                           exhibition, tenacity, moonlight, wurstplus, forgehax, boze, pyrobot, nodus, jigsaw, pandaware,
+                           clickcrystals, autofish, autoclicker, fastclick, autototem, autoarmor, autoeat, automine, autowalk,
+                           autosprint, autoswitch, togglesneak, togglesprint, autobuild, bedrock-miner, nuker, killaura,
+                           triggerbot, aimassist, fullbright, gammautils, nofall,
+                           oreesp, xraymod, xray-ultimate, orexray, blockesp, entityesp, tracers, wallhack, cavefinder,
+                           storageesp, chestesp, tunnelfinder, orefinder]
   # Klient brendi (F3 da ko'rinadi: vanilla, fabric, forge, lunarclient...). To'liq nom, katta-kichik harf farqsiz.
   blacklisted-brands: []
-  kick-message: "&cTaqiqlangan mod aniqlandi: &e{mod}\n&7Uni o'chirib, qaytadan kiring."
+  # Kick xabarida ko'rinadigan oddiy nom (namespace yoki to'liq kanal -> nom). Yo'q bo'lsa texnik nom ({rule}) chiqadi.
+  display-names:
+    servux: "Litematica (servux)"
+    litematica: "Litematica"
+    schematica: "Schematica"
+    tweakeroo: "Tweakeroo"
+    malilib: "MaLiLib (Litematica/Tweakeroo)"
+    minihud: "MiniHUD"
+    itemscroller: "Item Scroller"
+    syncmatica: "Syncmatica (Litematica)"
+    xaerominimap: "Xaero's Minimap"
+    xaeroworldmap: "Xaero's World Map"
+    xaeroplus: "XaeroPlus"
+    journeymap: "JourneyMap"
+    voxelmap: "VoxelMap"
+    worldinfo: "JourneyMap/VoxelMap (worldinfo)"
+    baritone: "Baritone"
+    meteor-client: "Meteor Client"
+    meteor: "Meteor Client"
+    wurst: "Wurst"
+    liquidbounce: "LiquidBounce"
+    clickcrystals: "ClickCrystals"
+    freecam: "Freecam"
+    xray: "X-Ray"
+    advancedxray: "Advanced X-Ray"
+  kick-message: "&cTaqiqlangan mod aniqlandi: &e{mod}\n&7Uni o'chirib, qaytadan kiring.\n&8({rule})"
   # {player} {mod} {channel} {action}
   alert-format: "&8[&cMOD&8] &e{player} &7taqiqlangan mod: &c{mod} &8({action}, {channel})"
 
