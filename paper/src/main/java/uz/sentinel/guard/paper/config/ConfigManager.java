@@ -110,10 +110,6 @@ public class ConfigManager {
         return this.colorize(this.config.getString("messages." + path, ""));
     }
 
-    public List<String> getMessageList(String path) {
-        return this.colorize(this.config.getStringList(path));
-    }
-
     public ItemStack createItem(Material material, String name, List<String> lore) {
         ItemStack item = new ItemStack(material != null ? material : Material.STONE);
         ItemMeta meta = item.getItemMeta();

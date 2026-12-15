@@ -1,4 +1,10 @@
-SentinelGuard 2.6.0 for Paper: an old config.yml is brought up to date automatically.
+SentinelGuard 2.6.1 for Paper: code clean-up, no change in behaviour.
+
+**2.6.1:**
+- Unused methods removed and the config-update code now comes from the shared [SentinelCommon](https://github.com/dilmuratovv/SentinelCommon) repository (a git submodule compiled into the jar). The build no longer prints shade warnings.
+- Configs, commands, permissions and stored data are unchanged.
+
+**2.6.0:** an old config.yml is brought up to date automatically.
 
 **2.6.0:**
 - **The config updates itself.** Before 2.6.0 a missing section (for example `mods:`) was not added by an update, and banned-mod blocking stayed silently off. On start Guard now copies every section and key the default config has and yours lacks into `config.yml`, with its comments, at the end of its section. Nothing you wrote is changed or removed, the old file is kept once as `config.yml.bak-<version>`, and the log lists what was added. (2.5.0 only warned and wrote `config.new.yml`.)

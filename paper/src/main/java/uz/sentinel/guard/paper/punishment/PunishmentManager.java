@@ -57,10 +57,6 @@ public class PunishmentManager {
         this.loadData();
     }
 
-    public boolean isNetwork() {
-        return network != null;
-    }
-
     /** False when this server is configured to ignore network bans (network.scope.enforce-bans: false). */
     public boolean enforcesBans() {
         NetworkService service = network;
@@ -818,10 +814,6 @@ public class PunishmentManager {
     /** Every record held here (all of them standalone, the cached ones in network mode). */
     public java.util.Collection<PunishmentRecord> getAllRecords() {
         return java.util.Collections.unmodifiableCollection(punishmentsById.values());
-    }
-
-    public PunishmentRecord getRecordById(String id) {
-        return punishmentsById.get(id);
     }
 
     private void clearCache() {

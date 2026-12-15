@@ -25,7 +25,4 @@ public enum PunishmentType {
         return coloredName;
     }
 
-    public boolean isDurational() {
-        return durational;
-    }
 }

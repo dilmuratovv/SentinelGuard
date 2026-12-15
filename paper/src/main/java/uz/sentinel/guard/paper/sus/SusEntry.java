@@ -86,10 +86,4 @@ public class SusEntry {
         return total;
     }
 
-    public SusLogEntry getPreviousLogEntry() {
-        if (this.history.size() < 2) {
-            return null;
-        }
-        return this.history.get(this.history.size() - 2);
-    }
 }

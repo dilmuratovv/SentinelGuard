@@ -29,14 +29,6 @@ public class ChatInputListener implements Listener {
         this.pendingInputs.put(admin.getUniqueId(), new PendingInput(targetEntry, returnPage));
     }
 
-    public boolean isListening(UUID adminUuid) {
-        return this.pendingInputs.containsKey(adminUuid);
-    }
-
-    public void removeListening(UUID adminUuid) {
-        this.pendingInputs.remove(adminUuid);
-    }
-
     @EventHandler(priority = EventPriority.LOWEST)
     public void onPaperChat(AsyncChatEvent event) {
         Player admin = event.getPlayer();

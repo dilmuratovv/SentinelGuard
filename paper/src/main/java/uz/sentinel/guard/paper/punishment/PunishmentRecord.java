@@ -81,20 +81,12 @@ public class PunishmentRecord {
         return targetName;
     }
 
-    public void setTargetName(String targetName) {
-        this.targetName = targetName;
-    }
-
     public String getTargetIp() {
         return targetIp;
     }
 
     public void setTargetIp(String targetIp) {
         this.targetIp = targetIp;
-    }
-
-    public UUID getPunisherUuid() {
-        return punisherUuid;
     }
 
     public String getPunisherName() {
@@ -143,10 +135,6 @@ public class PunishmentRecord {
 
     public void setUnpunishReason(String unpunishReason) {
         this.unpunishReason = unpunishReason;
-    }
-
-    public long getUnpunishTime() {
-        return unpunishTime;
     }
 
     public void setUnpunishTime(long unpunishTime) {

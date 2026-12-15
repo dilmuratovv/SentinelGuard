@@ -48,9 +48,6 @@ public record NetworkPunishment(UUID id, UUID player, String playerName, String 
     public boolean activeAt(Instant now) {
         return type != Type.KICK && !revoked() && (expiresAt == null || now.isBefore(expiresAt));
     }
-    public NetworkPunishment withRevocation(Revocation value) {
-        return new NetworkPunishment(id, player, playerName, ip, type, reason, actorId, actor, server, createdAt, expiresAt, silent, value);
-    }
     /** Short identifier shown to staff, e.g. #1a2b3c4d. */
     public String displayId() { return "#" + id.toString().substring(0, 8); }
 }

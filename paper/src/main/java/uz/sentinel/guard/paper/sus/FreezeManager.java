@@ -41,8 +41,6 @@ public class FreezeManager {
         }, 10L, 10L);
     }
 
-    public void remember(UUID uuid) { this.pendingRefreeze.add(uuid); }
-
     public boolean wasFrozen(UUID uuid) {
         BukkitTask deadline = this.returnDeadlines.remove(uuid);
         if (deadline != null) deadline.cancel();

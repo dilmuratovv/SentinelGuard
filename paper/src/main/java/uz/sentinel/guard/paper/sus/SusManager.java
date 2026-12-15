@@ -168,11 +168,6 @@ public class SusManager {
         return list;
     }
 
-    public boolean isSus(UUID uuid) {
-        SusEntry entry = this.susEntries.get(uuid);
-        return entry != null && entry.isActive();
-    }
-
     public int getTotalSusCount() {
         return (int) this.susEntries.values().stream().filter(SusEntry::isActive).count();
     }
