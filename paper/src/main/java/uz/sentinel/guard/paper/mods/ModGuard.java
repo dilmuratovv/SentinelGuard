@@ -41,6 +41,9 @@ public final class ModGuard implements Listener {
     /** Players already handled this session (one alert / kick per player, not one per channel). */
     private final Set<UUID> handled = new HashSet<>();
     private long detections, kicks;
+    /** Last staff alert per player and mod, and how many repeats were folded into the next one. */
+    private final Map<String, long[]> alerted = new HashMap<>();
+    private volatile long mergeMillis = 60_000L;
 
     public ModGuard(GuardPlugin plugin) { this.plugin = plugin; }
 
@@ -53,6 +56,8 @@ public final class ModGuard implements Listener {
             return;
         }
         enabled = c.getBoolean("enabled", true);
+        alerted.clear();
+        mergeMillis = Math.max(0, c.getLong("alert-merge-seconds", 60)) * 1000L;
         String action = c.getString("action", "kick").trim().toLowerCase(Locale.ROOT);
         if (!action.equals("kick") && !action.equals("alert")) {
             plugin.getLogger().warning("mods.action must be kick or alert (was '" + action + "'); using kick.");
@@ -143,8 +148,19 @@ public final class ModGuard implements Listener {
                         "&8[&cMOD&8] &e{player} &7taqiqlangan mod: &c{mod} &8({action})")
                 .replace("{player}", p.getName()).replace("{mod}", mod).replace("{rule}", ruleText).replace("{channel}", clean)
                 .replace("{action}", kick ? "kick" : "alert"));
-        for (Player staff : Bukkit.getOnlinePlayers()) {
-            if (staff != p && (staff.hasPermission(ALERTS) || staff.hasPermission("guard.staff") || staff.hasPermission("guard.admin"))) staff.sendMessage(alert);
+        // the first alert goes out at once; a player who keeps rejoining with the same mod is folded into one later line
+        long now = System.currentTimeMillis();
+        long[] seen = alerted.computeIfAbsent(p.getUniqueId() + "|" + ruleText, k -> new long[] { 0, 0 });
+        boolean tell = seen[0] == 0 || now - seen[0] >= mergeMillis;
+        if (tell) {
+            if (seen[1] > 0) alert += cfg.colorize(" &8(+" + seen[1] + " marta)");
+            seen[0] = now;
+            seen[1] = 0;
+            for (Player staff : Bukkit.getOnlinePlayers()) {
+                if (staff != p && (staff.hasPermission(ALERTS) || staff.hasPermission("guard.staff") || staff.hasPermission("guard.admin"))) staff.sendMessage(alert);
+            }
+        } else {
+            seen[1]++;
         }
         if (addSus && plugin.getSusManager() != null) {
             plugin.getSusManager().addSus(p.getUniqueId(), p.getName(), "Taqiqlangan mod: " + mod, "SentinelGuard", n -> { });

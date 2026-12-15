@@ -7,7 +7,7 @@ prefix: "&8[&cSentinelGuard&8] "
 
 settings:
   save-interval-minutes: 5
-  sound-effects: true
+  sound-effects: true   # not used by this version (kept so old configs stay valid)
   auto-unfreeze-on-leave: false
 
 punishment-formats:
@@ -200,6 +200,8 @@ mods:
     xray: "X-Ray"
     advancedxray: "Advanced X-Ray"
   kick-message: "&cTaqiqlangan mod aniqlandi: &e{mod}\n&7Uni o'chirib, qaytadan kiring.\n&8({rule})"
+  # a player who keeps rejoining with the same mod: first alert at once, repeats within this many seconds become "(+N marta)" on the next one (0 = every time)
+  alert-merge-seconds: 60
   # {player} {mod} {channel} {action}
   alert-format: "&8[&cMOD&8] &e{player} &7taqiqlangan mod: &c{mod} &8({action}, {channel})"
 

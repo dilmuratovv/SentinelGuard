@@ -67,6 +67,7 @@ public class GuardPlugin extends JavaPlugin {
 
         // Initialize configuration and data managers
         this.configManager = new ConfigManager(this);
+        uz.sentinel.guard.paper.util.ConfigCheck.run(this);
         this.punishmentManager = new PunishmentManager(this);
         this.punishmentFormatter = new PunishmentFormatter(this);
         this.altManager = new AltManager(this);
