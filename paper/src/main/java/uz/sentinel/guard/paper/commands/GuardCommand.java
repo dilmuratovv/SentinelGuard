@@ -119,6 +119,11 @@ public class GuardCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
 
+            if (sub.equals("iplimit")) {
+                ipLimit(sender, args);
+                return true;
+            }
+
             if (sub.equals("stats")) {
                 if (!sender.hasPermission("guard.admin") && !sender.isOp()) {
                     sender.sendMessage(config.getMessage("no-permission"));
@@ -159,18 +164,84 @@ public class GuardCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(config.colorize("&7▎ &e/sg stats &8- &fServer statistikasi"));
         sender.sendMessage(config.colorize("&7▎ &e/sg status &8- &fBaza / tarmoq holati"));
         sender.sendMessage(config.colorize("&7▎ &e/sg mods <nik> &8- &fKlient brendi va mod kanallari"));
+        sender.sendMessage(config.colorize("&7▎ &e/sg iplimit <nik|IP> &8- &fIP dagi akkaunt joylari"));
+        sender.sendMessage(config.colorize("&7▎ &e/sg iplimit release <nik> &8- &fAkkauntni IP joyidan bo'shatish"));
         sender.sendMessage(config.colorize("&7▎ &e/sg import-legacy &8- &fpunishments.yml ni bazaga ko'chirish"));
         sender.sendMessage(config.colorize("&7▎ &e/sg version &8- &fPlagin versiyasi"));
         sender.sendMessage(config.colorize("&8============================================="));
         return true;
     }
 
+    /** /sg iplimit <player|ip> shows the slots on the address; /sg iplimit release <player> frees a player's slot. */
+    private void ipLimit(CommandSender sender, String[] args) {
+        ConfigManager config = plugin.getConfigManager();
+        boolean release = args.length == 3 && args[1].equalsIgnoreCase("release");
+        String permission = release ? "guard.admin" : "guard.alts";
+        if (!sender.hasPermission(permission) && !sender.isOp()) {
+            sender.sendMessage(config.getMessage("no-permission"));
+            return;
+        }
+        if (args.length != 2 && !release) {
+            sender.sendMessage(config.colorize("&cFoydalanish: &f/sg iplimit <nik|IP> &7yoki &f/sg iplimit release <nik>"));
+            return;
+        }
+        String target = args[args.length - 1];
+        var limits = plugin.getIpLimitManager();
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            List<String> lines = new java.util.ArrayList<>();
+            try {
+                java.util.UUID uuid = uz.sentinel.guard.network.IpAddresses.isIp(target) ? null : plugin.getAltManager().getUuidByName(target);
+                if (release) {
+                    if (uuid == null) lines.add(config.getMessage("player-not-found"));
+                    else lines.add(config.colorize(limits.release(uuid) ? "&a" + target + " IP joyidan bo'shatildi. &7Keyingi kirishda yana joy oladi."
+                            : "&7" + target + " hech qaysi IP joyini egallamagan."));
+                } else {
+                    String ip = target;
+                    if (uuid != null) {
+                        var own = limits.slotOf(uuid);
+                        ip = own.map(uz.sentinel.guard.network.IpLimit.Slot::network).orElse(plugin.getAltManager().getLatestIp(uuid));
+                    }
+                    if (ip == null || !uz.sentinel.guard.network.IpAddresses.isIp(ip.replace("/64", ""))) {
+                        lines.add(config.getMessage("player-not-found"));
+                    } else {
+                        var settings = limits.settings();
+                        String network = uz.sentinel.guard.network.IpAddresses.network(ip);
+                        long now = System.currentTimeMillis();
+                        var slots = limits.slotsOn(network);
+                        var counting = uz.sentinel.guard.network.IpLimit.holders(network, slots, settings, now);
+                        int limit = settings.limitFor(network);
+                        lines.add(config.colorize("&8============================================="));
+                        lines.add(config.colorize("&e" + network + " &7— " + counting.size() + "/" + (limit > 0 ? limit : "∞") + " akkaunt"
+                                + (settings.enabled() ? "" : " &8(ip-limit o'chiq)")));
+                        for (var s : slots) {
+                            boolean counts = counting.contains(s);
+                            long days = (now - s.lastSeenMs()) / 86_400_000L;
+                            lines.add(config.colorize("&7▎ " + (counts ? "&f" : "&8") + (s.name() == null ? s.player().toString() : s.name())
+                                    + " &7oxirgi kirish: " + (days == 0 ? "bugun" : days + " kun oldin") + (counts ? "" : " &8(hisoblanmaydi)")));
+                        }
+                        if (slots.isEmpty()) lines.add(config.colorize("&7▎ Bu IP da hech kim joy egallamagan."));
+                        lines.add(config.colorize("&8============================================="));
+                    }
+                }
+            } catch (Exception e) {
+                plugin.getLogger().log(java.util.logging.Level.WARNING, "/sg iplimit failed", e);
+                lines.add(config.colorize("&cMa'lumotni o'qib bo'lmadi, logni ko'ring."));
+            }
+            Bukkit.getScheduler().runTask(plugin, () -> lines.forEach(sender::sendMessage));
+        });
+    }
+
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return Arrays.asList("reload", "version", "stats", "status", "mods", "import-legacy", "help", "info").stream()
+            return Arrays.asList("reload", "version", "stats", "status", "mods", "iplimit", "import-legacy", "help", "info").stream()
                     .filter(s -> s.startsWith(args[0].toLowerCase()))
                     .collect(Collectors.toList());
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("iplimit")) {
+            List<String> out = new java.util.ArrayList<>(List.of("release"));
+            org.bukkit.Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
+            return out.stream().filter(n -> n.toLowerCase().startsWith(args[1].toLowerCase())).collect(Collectors.toList());
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("mods")) {
             return org.bukkit.Bukkit.getOnlinePlayers().stream().map(org.bukkit.entity.Player::getName)

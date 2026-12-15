@@ -35,6 +35,7 @@ public class GuardPlugin extends JavaPlugin {
     private PunishmentManager punishmentManager;
     private PunishmentFormatter punishmentFormatter;
     private AltManager altManager;
+    private uz.sentinel.guard.paper.alts.IpLimitManager ipLimitManager;
     private SusManager susManager;
     private FreezeManager freezeManager;
     private ChatInputListener chatInputListener;
@@ -74,6 +75,7 @@ public class GuardPlugin extends JavaPlugin {
         this.susManager = new SusManager(this);
         this.freezeManager = new FreezeManager(this);
         this.staffRegistry = new uz.sentinel.guard.paper.util.StaffRegistry(this);
+        this.ipLimitManager = new uz.sentinel.guard.paper.alts.IpLimitManager(this);
 
         // Network mode: SQL is authoritative. Starts before listeners so no login is checked against local data.
         ConfigurationSection networkConfig = getConfig().getConfigurationSection("network");
@@ -121,6 +123,7 @@ public class GuardPlugin extends JavaPlugin {
                 if (punishmentManager != null) punishmentManager.saveData();
                 if (susManager != null) susManager.saveData();
                 if (altManager != null) altManager.saveData();
+                if (ipLimitManager != null) ipLimitManager.save();
             }, saveInterval, saveInterval);
         }
 
@@ -307,6 +310,9 @@ public class GuardPlugin extends JavaPlugin {
         if (this.altManager != null) {
             this.altManager.saveData();
         }
+        if (this.ipLimitManager != null) {
+            this.ipLimitManager.save();
+        }
         if (this.freezeManager != null) {
             this.freezeManager.shutdown();
         }
@@ -340,6 +346,9 @@ public class GuardPlugin extends JavaPlugin {
         if (this.altManager != null) {
             this.altManager.loadData();
         }
+        if (this.ipLimitManager != null) {
+            this.ipLimitManager.reload();
+        }
     }
 
     public boolean isImmune(org.bukkit.command.CommandSender sender, java.util.UUID targetUuid) {
@@ -368,6 +377,10 @@ public class GuardPlugin extends JavaPlugin {
 
     public PunishmentFormatter getPunishmentFormatter() {
         return punishmentFormatter;
+    }
+
+    public uz.sentinel.guard.paper.alts.IpLimitManager getIpLimitManager() {
+        return ipLimitManager;
     }
 
     public AltManager getAltManager() {

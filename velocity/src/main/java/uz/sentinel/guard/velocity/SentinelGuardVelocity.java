@@ -36,7 +36,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * IP), disconnects players as soon as a ban commits (outbox), and periodically re-checks everyone online.
  * Moderation commands run on the Paper servers; the proxy only enforces.
  */
-@Plugin(id="sentinelguard", name="SentinelGuard", version="2.4.1", authors={"azicoo"})
+@Plugin(id="sentinelguard", name="SentinelGuard", version="2.7.0", authors={"azicoo"})
 public final class SentinelGuardVelocity {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneOffset.UTC);
     private final ProxyServer proxy;
@@ -60,6 +60,9 @@ public final class SentinelGuardVelocity {
     private volatile long freezeGraceSeconds = 180;
     private volatile String freezeNoReturnReason = "Left during a screenshare check and did not return";
     private volatile boolean stopping;
+    /** Accounts per address; off unless ipLimitMaxAccounts is set (the Paper servers enforce the same slots). */
+    private volatile IpLimit.Settings ipLimit = IpLimit.Settings.OFF;
+    private volatile String ipLimitMessage = "This address already has {count} accounts playing (limit {limit}).";
     /** Last backend kick per player: a forced move to a fallback server is not a switch, a stopped server not a leave. */
     private record BackendKick(long at, RegisteredServer server) {}
     private final Map<UUID, BackendKick> backendKicks = new ConcurrentHashMap<>();
@@ -107,6 +110,15 @@ public final class SentinelGuardVelocity {
                     freezeReturnGraceSeconds=180
                     freezeNoReturnReason=Left during a screenshare check and did not return
                     freezeSwitchMessage=You are frozen for a check and cannot change servers.
+                    # Accounts per address (same slots as ip-limit on the Paper servers). 0 = off here.
+                    # Every account holds a slot on the address it last joined from; sentinelguard.iplimit.bypass skips it.
+                    ipLimitMaxAccounts=0
+                    ipLimitForgetAfterDays=30
+                    # ip=limit pairs separated by commas (0 = unlimited), e.g. 1.2.3.4=10,5.6.7.8=0
+                    ipLimitPerIp=
+                    # names or UUIDs separated by commas
+                    ipLimitExemptPlayers=
+                    ipLimitMessage=This address already has {count} accounts playing (limit {limit}).
                     """);
                 logger.error("Configure {} and restart. Logins are denied until the database is reachable.", file);
                 return false;
@@ -125,6 +137,8 @@ public final class SentinelGuardVelocity {
             freezeSwitchMessage = properties.getProperty("freezeSwitchMessage", freezeSwitchMessage);
             freezeGraceSeconds = Math.max(0, Long.parseLong(properties.getProperty("freezeReturnGraceSeconds", "180").trim()));
             freezeNoReturnReason = properties.getProperty("freezeNoReturnReason", freezeNoReturnReason);
+            ipLimit = ipLimitSettings(properties);
+            ipLimitMessage = properties.getProperty("ipLimitMessage", ipLimitMessage);
             HikariConfig config = new HikariConfig();
             config.setPoolName("SentinelGuard-proxy");
             config.setDriverClassName("org.mariadb.jdbc.Driver"); // relocated by the shade plugin
@@ -170,7 +184,22 @@ public final class SentinelGuardVelocity {
                 var bans = current.activeBans(event.getPlayer().getUniqueId(), ip(event.getPlayer()), Instant.now());
                 // With a ban-exempt server on the network the player may still connect to it; every other
                 // server is blocked in preConnect. Without one, the ban is a full network ban as before.
-                if (!bans.isEmpty() && exemptServers().isEmpty()) event.setResult(ComponentResult.denied(screen(bans.get(0))));
+                if (!bans.isEmpty() && exemptServers().isEmpty()) {
+                    event.setResult(ComponentResult.denied(screen(bans.get(0))));
+                    return;
+                }
+                Player player = event.getPlayer();
+                IpLimit.Settings limit = ipLimit;
+                if (limit.enabled() && !player.hasPermission("sentinelguard.iplimit.bypass")) {
+                    String address = ip(player);
+                    List<IpLimit.Slot> full = current.claimIpSlot(player.getUniqueId(), player.getUsername(), address, limit, Instant.now());
+                    if (!full.isEmpty()) {
+                        String network = IpAddresses.network(address);
+                        logger.info("IP limit: {} refused on {} ({} accounts)", player.getUsername(), network, full.size());
+                        event.setResult(ComponentResult.denied(Component.text(ipLimitMessage.replace("{count}", String.valueOf(full.size()))
+                                .replace("{limit}", String.valueOf(limit.limitFor(network))).replace("\\n", "\n"), NamedTextColor.RED)));
+                    }
+                }
             } catch (Exception e) {
                 logger.warn("Could not check login punishment", e);
                 if (denyOnError) event.setResult(ComponentResult.denied(Component.text(unavailableMessage, NamedTextColor.RED)));
@@ -397,6 +426,19 @@ public final class SentinelGuardVelocity {
                 player.disconnect(screen(p));
             }
         }
+    }
+
+    /** ipLimitMaxAccounts, ipLimitForgetAfterDays, ipLimitPerIp (ip=limit,...), ipLimitExemptPlayers (names/UUIDs,...). */
+    private static IpLimit.Settings ipLimitSettings(Properties p) {
+        int max = Integer.parseInt(p.getProperty("ipLimitMaxAccounts", "0").trim());
+        long forget = Duration.ofDays(Math.max(0, Long.parseLong(p.getProperty("ipLimitForgetAfterDays", "30").trim()))).toMillis();
+        Map<String, Integer> perIp = new HashMap<>();
+        for (String entry : p.getProperty("ipLimitPerIp", "").split(",")) {
+            int eq = entry.lastIndexOf('=');
+            if (eq > 0) perIp.put(entry.substring(0, eq).trim(), Integer.parseInt(entry.substring(eq + 1).trim()));
+        }
+        Set<String> exempt = new HashSet<>(Arrays.asList(p.getProperty("ipLimitExemptPlayers", "").split(",")));
+        return new IpLimit.Settings(max, forget, perIp, exempt);
     }
 
     private static String ip(Player player) {

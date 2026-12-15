@@ -50,7 +50,11 @@ public class PunishmentListener implements Listener {
         if (activeBan != null) {
             String kickMessage = plugin.getPunishmentFormatter().buildBanScreen(activeBan);
             event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_BANNED, kickMessage);
+            return;
         }
+        if (event.getLoginResult() != AsyncPlayerPreLoginEvent.Result.ALLOWED) return; // another plugin refused: take no slot
+        String limited = plugin.getIpLimitManager().check(uuid, event.getName(), ip);
+        if (limited != null) event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, limited);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

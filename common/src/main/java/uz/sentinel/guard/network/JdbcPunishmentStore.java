@@ -31,6 +31,8 @@ public final class JdbcPunishmentStore {
             // staff seen on any server, so an offline moderator is protected network-wide (additive, no schema bump)
             s.executeUpdate("CREATE TABLE IF NOT EXISTS sg_staff (player_uuid VARCHAR(36) PRIMARY KEY, updated_ms BIGINT NOT NULL) ENGINE=InnoDB");
             s.executeUpdate("CREATE TABLE IF NOT EXISTS sg_servers (server_id VARCHAR(128) PRIMARY KEY, enforce_bans BOOLEAN NOT NULL, enforce_mutes BOOLEAN NOT NULL, updated_ms BIGINT NOT NULL) ENGINE=InnoDB");
+            // accounts-per-address slots (additive, no schema bump): the address each account last joined from
+            s.executeUpdate("CREATE TABLE IF NOT EXISTS sg_ip_slots (player_uuid VARCHAR(36) PRIMARY KEY, network VARCHAR(64) NOT NULL, last_seen_ms BIGINT NOT NULL, INDEX sg_ip_slot_network (network)) ENGINE=InnoDB");
             int version = schemaVersion(c);
             if (version > SCHEMA_VERSION) throw new SQLException("Database schema " + version + " is newer than this plugin supports (" + SCHEMA_VERSION + ")");
             if (version < 2) migrateToV2(c);
@@ -436,6 +438,63 @@ public final class JdbcPunishmentStore {
         }
     }
     /** Every known player, oldest activity first so that the newest holder of a name wins in a name index. */
+    /**
+     * Checks the accounts-per-address limit and, when the join is allowed, moves the player's slot to this address in
+     * the same transaction (two servers admitting the last free slot at once is not possible).
+     * @return the accounts that fill the address; empty when the join is allowed
+     */
+    public List<IpLimit.Slot> claimIpSlot(UUID player, String name, String ip, IpLimit.Settings settings, Instant now) throws SQLException {
+        String network = IpAddresses.network(ip);
+        if (network == null || !settings.enabled()) return List.of();
+        return transaction(c -> {
+            List<IpLimit.Slot> slots = ipSlots(c, network, true);
+            List<IpLimit.Slot> blockers = IpLimit.blockers(player, name, network, slots, settings, now.toEpochMilli());
+            if (blockers.isEmpty() && !settings.exempt(player, name)) {
+                try (PreparedStatement d = c.prepareStatement("DELETE FROM sg_ip_slots WHERE player_uuid=?")) {
+                    d.setString(1, player.toString()); d.executeUpdate();
+                }
+                try (PreparedStatement i = c.prepareStatement("INSERT INTO sg_ip_slots (player_uuid,network,last_seen_ms) VALUES (?,?,?)")) {
+                    i.setString(1, player.toString()); i.setString(2, network); i.setLong(3, now.toEpochMilli()); i.executeUpdate();
+                }
+            }
+            return blockers;
+        });
+    }
+    /** Every slot on the address (its IPv6 /64), with the account names. */
+    public List<IpLimit.Slot> ipSlots(String ip) throws SQLException {
+        String network = IpAddresses.network(ip);
+        if (network == null) return List.of();
+        try (Connection c = source.getConnection()) { return ipSlots(c, network, false); }
+    }
+    private static List<IpLimit.Slot> ipSlots(Connection c, String network, boolean lock) throws SQLException {
+        String sql = "SELECT s.player_uuid, p.name, s.network, s.last_seen_ms FROM sg_ip_slots s LEFT JOIN sg_players p ON p.player_uuid=s.player_uuid WHERE s.network=?"
+                + (lock ? " FOR UPDATE" : "");
+        List<IpLimit.Slot> out = new ArrayList<>();
+        try (PreparedStatement s = c.prepareStatement(sql)) {
+            s.setString(1, network);
+            try (ResultSet rs = s.executeQuery()) {
+                while (rs.next()) out.add(new IpLimit.Slot(UUID.fromString(rs.getString(1)), rs.getString(2), rs.getString(3), rs.getLong(4)));
+            }
+        }
+        return out;
+    }
+    /** The player's slot, if any. */
+    public Optional<IpLimit.Slot> ipSlotOf(UUID player) throws SQLException {
+        try (Connection c = source.getConnection(); PreparedStatement s = c.prepareStatement(
+                "SELECT s.player_uuid, p.name, s.network, s.last_seen_ms FROM sg_ip_slots s LEFT JOIN sg_players p ON p.player_uuid=s.player_uuid WHERE s.player_uuid=?")) {
+            s.setString(1, player.toString());
+            try (ResultSet rs = s.executeQuery()) {
+                return rs.next() ? Optional.of(new IpLimit.Slot(player, rs.getString(2), rs.getString(3), rs.getLong(4))) : Optional.empty();
+            }
+        }
+    }
+    /** Frees the player's slot (staff command); it is taken again on the player's next join. */
+    public boolean releaseIpSlot(UUID player) throws SQLException {
+        try (Connection c = source.getConnection(); PreparedStatement s = c.prepareStatement("DELETE FROM sg_ip_slots WHERE player_uuid=?")) {
+            s.setString(1, player.toString());
+            return s.executeUpdate() > 0;
+        }
+    }
     public List<NetworkPlayer> loadPlayers() throws SQLException {
         Map<UUID, Set<String>> ips = new HashMap<>();
         List<NetworkPlayer> players = new ArrayList<>();

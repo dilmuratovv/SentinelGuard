@@ -18,7 +18,7 @@ class JdbcPunishmentStoreTest {
     }
     DataSource ds = new DriverManagerSource(url, System.getenv("SG_TEST_JDBC_USER"), System.getenv("SG_TEST_JDBC_PASSWORD"));
     try (var c = ds.getConnection(); var s = c.createStatement()) {
-      for (String table : new String[]{"sg_outbox", "sg_punishments", "sg_schema", "sg_players", "sg_player_ips", "sg_sus", "sg_sus_log", "sg_servers", "sg_staff"}) s.execute("DROP TABLE IF EXISTS " + table);
+      for (String table : new String[]{"sg_outbox", "sg_punishments", "sg_schema", "sg_players", "sg_player_ips", "sg_sus", "sg_sus_log", "sg_servers", "sg_staff", "sg_ip_slots"}) s.execute("DROP TABLE IF EXISTS " + table);
     }
     return ds;
   }

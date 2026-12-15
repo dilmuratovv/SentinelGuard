@@ -146,6 +146,23 @@ alts:
   # Alt alerts on a shared address are noise; when true they are still sent, labelled as shared.
   alert-on-shared-ips: false
 
+# Bitta IP dan nechta akkaunt o'ynay oladi. Har akkaunt oxirgi kirgan IP sida bitta joy egallaydi; boshqa IP dan
+# kirsa joyi o'sha IP ga ko'chadi, eski IP faqat tarixda (/alts) qoladi. Joylari to'lgan IP dan yangi akkaunt kira
+# olmaydi, joyi bor akkaunt esa doim qaytib kira oladi. IPv6 da /64 tarmoq bitta IP hisoblanadi.
+# Tarmoq rejimida (network.enabled) joylar umumiy bazada: hamma serverlar va Velocity bitta hisobni ko'radi.
+# Staff (guard.staff / guard.admin / op) cheklanmaydi. Ko'rish: /sg iplimit <nik|IP>, bo'shatish: /sg iplimit release <nik>
+ip-limit:
+  enabled: true
+  max-accounts: 3
+  # Shuncha kun kirmagan akkauntning joyi hisoblanmaydi (0 = hech qachon unutilmaydi).
+  forget-after-days: 30
+  # Alohida limitli IP lar, "ip=limit" ko'rinishida; 0 = cheklanmaydi (internet-kafe, maktab, mobil operator).
+  per-ip: []
+  # Hech qachon cheklanmaydigan akkauntlar (nik yoki UUID).
+  exempt-players: []
+  kick-message: "&cBu IP manzildan allaqachon {count} ta akkaunt o'ynaydi (limit: {limit}).\n&7Boshqa akkauntingizdan kiring yoki adminga murojaat qiling."
+  staff-alert: "&8[&cIP-LIMIT&8] &e{player} &7kira olmadi: &f{ip} &7da {count}/{limit} akkaunt bor (&f{accounts}&7)"
+
 # Freeze System Settings
 # ---------------------------------------------------------------- taqiqlangan modlar
 # Klient o'z modlarining kanallarini e'lon qiladi. Kanal nomi yoki uning namespace'i shu ro'yxatda bo'lsa, bu
