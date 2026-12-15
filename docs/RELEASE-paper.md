@@ -1,4 +1,7 @@
-SentinelGuard 2.5.0 for Paper: banned-mod screens show real mod names, a reload never kicks anyone, repeated mod alerts are folded into one line, and an outdated config.yml is reported at start.
+SentinelGuard 2.6.0 for Paper: an old config.yml is brought up to date automatically.
+
+**2.6.0:**
+- **The config updates itself.** Before 2.6.0 a missing section (for example `mods:`) was not added by an update, and banned-mod blocking stayed silently off. On start Guard now copies every section and key the default config has and yours lacks into `config.yml`, with its comments, at the end of its section. Nothing you wrote is changed or removed, the old file is kept once as `config.yml.bak-<version>`, and the log lists what was added. (2.5.0 only warned and wrote `config.new.yml`.)
 
 **2.5.0:**
 - **Readable names.** The kick screen and the staff alert say "Litematica (servux)" or "Xaero's Minimap" instead of `servux:*` or `xaerominimap:*`; the technical rule stays in brackets and in the console. Names come from `mods.display-names` (a rule without a name is shown as it is). New placeholder `{rule}` in `mods.kick-message` and `mods.alert-format`.
