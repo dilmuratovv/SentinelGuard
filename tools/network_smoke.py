@@ -442,11 +442,11 @@ def main():
         time.sleep(1.5)
         b.command('freeze FreezeProbe')
         time.sleep(1.5)
-        if stat(a, 'sg info', r"Muzlatilganlar: (\d+) ta") != 1:
+        if stat(a, 'sg info', r"Muzlatilganlar: (\d+)") != 1:
             raise RuntimeError('freeze from server b did not reach server a')
         b.command('unfreeze FreezeProbe')
         time.sleep(1.5)
-        if stat(a, 'sg info', r"Muzlatilganlar: (\d+) ta") != 0:
+        if stat(a, 'sg info', r"Muzlatilganlar: (\d+)") != 0:
             raise RuntimeError('unfreeze from server b did not reach server a')
         end_chat(freeze)
         check('freeze and unfreeze issued on server b act on a player on server a')
@@ -504,7 +504,7 @@ def main():
         back = hold_chat(proxy_port, 'FreezeBack', client_version)
         held.append(back)
         time.sleep(2)
-        if stat(a, 'sg info', r"Muzlatilganlar: (\d+) ta") != 1:
+        if stat(a, 'sg info', r"Muzlatilganlar: (\d+)") != 1:
             raise RuntimeError('a returning frozen player was not frozen again')
         time.sleep(12)
         if active_bans('FreezeBack') != 0:
@@ -582,7 +582,7 @@ def main():
             raise RuntimeError('b exited with an error')
         a.wait_for(r'FreezeDown (?:joined the game|\[)', 40)
         time.sleep(2)
-        if stat(a, 'sg info', r"Muzlatilganlar: (\d+) ta") != 1:
+        if stat(a, 'sg info', r"Muzlatilganlar: (\d+)") != 1:
             raise RuntimeError('a frozen player moved off a stopped server was not frozen on the fallback server')
         a.command('unfreeze FreezeDown')
         time.sleep(1.5)
