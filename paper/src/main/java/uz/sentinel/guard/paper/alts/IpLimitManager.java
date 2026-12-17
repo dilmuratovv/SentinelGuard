@@ -81,8 +81,8 @@ public final class IpLimitManager {
                 .replace("{player}", name).replace("{ip}", network).replace("{count}", String.valueOf(blockers.size()))
                 .replace("{limit}", String.valueOf(limit)).replace("{accounts}", names);
         plugin.getLogger().info("IP limit: " + name + " refused on " + network + " (" + blockers.size() + "/" + limit + ": " + names + ")");
-        Bukkit.getScheduler().runTask(plugin, () -> {
-            for (Player p : Bukkit.getOnlinePlayers()) if (p.hasPermission("guard.alts")) p.sendMessage(alert);
+        uz.sentinel.common.Sched.global(plugin, () -> {
+            for (Player p : Bukkit.getOnlinePlayers()) if (p.hasPermission("sentinel.guard.alts")) p.sendMessage(alert);
         });
         return plugin.getConfigManager().colorize(plugin.getConfig().getString("ip-limit.kick-message",
                         "&cBu IP manzildan allaqachon {count} ta akkaunt o'ynaydi (limit: {limit}).\n&7Boshqa akkauntingizdan kiring yoki adminga murojaat qiling."))

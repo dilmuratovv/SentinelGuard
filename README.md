@@ -9,7 +9,7 @@ A Minecraft moderation project by **azicoo** for Paper servers and Velocity netw
 [![Build](https://github.com/dilmuratovv/SentinelGuard/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/dilmuratovv/SentinelGuard/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/dilmuratovv/SentinelGuard?color=ec4899&label=release)](https://github.com/dilmuratovv/SentinelGuard/releases)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
-[![Paper](https://img.shields.io/badge/paper-1.21%20%E2%80%93%2026.3-0ea5e9.svg)](#compatibility)
+[![Paper](https://img.shields.io/badge/paper-1.21%20%E2%80%93%2026.4.1-0ea5e9.svg)](#compatibility)
 [![Author](https://img.shields.io/badge/author-azicoo-8b5cf6.svg)](https://github.com/dilmuratovv/SentinelGuard)
 
 [Download](https://github.com/dilmuratovv/SentinelGuard/releases) · [Installation](#installation) · [Network mode](#network-mode) · [Commands](#commands) · [Compatibility](#compatibility)
@@ -22,7 +22,7 @@ A Minecraft moderation project by **azicoo** for Paper servers and Velocity netw
 
 SentinelGuard works on a single Paper server out of the box. When you run several servers behind Velocity, it switches to **network mode**: everything is stored in one MariaDB database, so a ban given on one server applies on all of them and at the proxy.
 
-**One JAR for Paper and one for Velocity**, published as two separate releases. The Paper JAR runs on every supported Paper version (1.21 to 26.3) and the Velocity JAR on every supported Velocity version (3.5.1 to 4.3.1).
+**One JAR for Paper and one for Velocity**, published as two separate releases. The Paper JAR runs on every supported Paper version (1.21 to 26.4.1; Folia and Leaf too) and the Velocity JAR on every supported Velocity version (3.5.1 to 4.3.1).
 
 The other Sentinel plugins are **optional**. If [SentinelAC](https://github.com/dilmuratovv/SentinelAC), [SentinelAD](https://github.com/dilmuratovv/SentinelAD) or [SentinelAX-ray](https://github.com/dilmuratovv/SentinelAX-ray) is installed, SentinelGuard detects it and adds the flagged players to `/sus`. It never changes how they enforce, and every moderation feature works without them. SentinelGuard is part of the [Sentinel suite](#sentinel-suite).
 
@@ -119,33 +119,33 @@ Put the password in the URI and keep Redis off public networks.
 ### Good to know
 
 - **Keep server clocks synchronized (NTP).** Temporary bans and mutes can end a few seconds early or late if server clocks differ.
-- **Banned mods:** `guard.mods.alerts` receives banned-mod alerts (staff and admins always do); `guard.mods.bypass` exempts a player from the check.
-- **Immunity:** staff (`guard.admin.bypass`, `guard.admin`, `guard.staff`, `sus.admin` or operator) cannot be punished by other staff, also while offline: everyone seen with one of these permissions is remembered (`staff.txt`, shared through the database in network mode), and LuckPerms is asked directly when installed (the user is loaded off the main thread; the command continues once LuckPerms answers).
+- **Banned mods:** `sentinel.guard.mods.alerts` receives banned-mod alerts (staff and admins always do); `sentinel.guard.mods.bypass` exempts a player from the check.
+- **Immunity:** staff (`sentinel.guard.bypass`, `sentinel.guard.admin`, `sentinel.guard.staff`, `sentinel.guard.sus` or operator) cannot be punished by other staff, also while offline: everyone seen with one of these permissions is remembered (`staff.txt`, shared through the database in network mode), and LuckPerms is asked directly when installed (the user is loaded off the main thread; the command continues once LuckPerms answers).
 - **Unknown players:** a name that has never joined any server running SentinelGuard is looked up off the main thread (Mojang in online or proxy online mode, an offline UUID otherwise); a name Mojang does not know is reported as not found.
 - **Old data:** the database cleans up old internal records automatically (`network.outbox-retention-days`, default 7).
 
 ## Commands
 
-**Main command:** `/sg`  
+**Main command:** `/sg` (since 3.0.0 every permission is `sentinel.guard.<action>`; the old `guard.*` and `sus.admin` names still work)  
 **Aliases:** `/sentinelguard`, `/sguard`, `/sentinelg`
 
 | Command | Purpose | Permission |
 |---|---|---|
-| `/sg status` · `stats` · `reload` · `import-legacy` · `version` | Plugin status, statistics, reload, legacy import. | `guard.admin` |
-| `/sg mods <player>` | Client brand and announced mod channels, with the rule each one breaks. | `guard.staff` |
-| `/ban <player> [duration] [reason] [-s]` | Ban a player. | `guard.ban` |
-| `/unban <player> [reason] [-s]` | Remove a ban. | `guard.unban` |
-| `/ipban <player\|ip> [duration] [reason] [-s]` | Ban an IP address. | `guard.ipban` |
-| `/unbanip <ip> [reason] [-s]` | Remove an IP ban. | `guard.unbanip` |
-| `/mute <player> [duration] [reason] [-s]` · `/unmute` | Mute or unmute a player. | `guard.mute` · `guard.unmute` |
-| `/kick <player> [reason] [-s]` | Kick a player, on any server. | `guard.kick` |
-| `/warn <player> [reason] [-s]` · `/unwarn <player> <id\|all>` · `/warnings <player>` | Manage warnings. | `guard.warn` · `guard.unwarn` |
-| `/history <player>` · `/staffhistory <staff>` | Punishment history. | `guard.history` · `guard.staffhistory` |
-| `/alts <player\|ip>` | Alternate accounts. | `guard.alts` |
-| `/staffchat <message>` | Staff chat. | `guard.staffchat` |
-| `/sus [reload]` · `/addsus <player> <reason>` · `/clearsus` | Suspicious players list. | `sus.admin` |
-| `/freeze <player>` · `/unfreeze <player>` | Freeze a player; unfreeze also works while they are offline. | `sus.admin` |
-| `/sgproxy` (Velocity) | Proxy connection status. | `sentinelguard.proxy.admin` |
+| `/sg status` · `stats` · `reload` · `import-legacy` · `version` · `help` | Plugin status, statistics, reload, legacy import, version, help. | `sentinel.guard.<sub>` (all in `sentinel.guard.admin`) |
+| `/sg mods <player>` | Client brand and announced mod channels, with the rule each one breaks. | `sentinel.guard.staff` |
+| `/ban <player> [duration] [reason] [-s]` | Ban a player. | `sentinel.guard.ban` |
+| `/unban <player> [reason] [-s]` | Remove a ban. | `sentinel.guard.unban` |
+| `/ipban <player\|ip> [duration] [reason] [-s]` | Ban an IP address. | `sentinel.guard.ipban` |
+| `/unbanip <ip> [reason] [-s]` | Remove an IP ban. | `sentinel.guard.unbanip` |
+| `/mute <player> [duration] [reason] [-s]` · `/unmute` | Mute or unmute a player. | `sentinel.guard.mute` · `sentinel.guard.unmute` |
+| `/kick <player> [reason] [-s]` | Kick a player, on any server. | `sentinel.guard.kick` |
+| `/warn <player> [reason] [-s]` · `/unwarn <player> <id\|all>` · `/warnings <player>` | Manage warnings. | `sentinel.guard.warn` · `sentinel.guard.unwarn` |
+| `/history <player>` · `/staffhistory <staff>` | Punishment history. | `sentinel.guard.history` · `sentinel.guard.staffhistory` |
+| `/alts <player\|ip>` | Alternate accounts. | `sentinel.guard.alts` |
+| `/staffchat <message>` | Staff chat. | `sentinel.guard.staffchat` |
+| `/sus [reload]` · `/addsus <player> <reason>` · `/clearsus` | Suspicious players list. | `sentinel.guard.sus` |
+| `/freeze <player>` · `/unfreeze <player>` | Freeze a player; unfreeze also works while they are offline. | `sentinel.guard.freeze` |
+| `/sgproxy` (Velocity) | Proxy connection status. | `sentinel.guard.proxy` (old: `sentinelguard.proxy.admin`) |
 
 Vanilla's ban commands are Guard commands too: `/ban`, `/ban-ip`, `/pardon`, `/pardon-ip` and their `/minecraft:` forms, from players, the console and command blocks, so no ban bypasses Guard's records and immunity. `/minecraft:kick` stays vanilla (anticheats use it; a frozen player kicked that way must come back or is banned).
 
@@ -155,10 +155,10 @@ There is a single JAR per platform: no need to pick one for your version.
 
 | Platform | File | Supported versions | Java |
 |---|---|---|---|
-| **Paper** | `SentinelGuard-<version>-paper.jar` | 1.21, 1.21.1, 1.21.3 – 1.21.11, 26.1.1, 26.1.2, 26.2, 26.3 | 21 on 1.21.x, 25 on 26.x (what the server itself needs) |
+| **Paper** | `SentinelGuard-<version>-paper.jar` | 1.21, 1.21.1, 1.21.3 – 1.21.11, 26.1.1, 26.1.2, 26.2, 26.3, 26.4, 26.4.1 (also Folia, Leaf) | 21 on 1.21.x, 25 on 26.x (what the server itself needs) |
 | **Velocity** | `SentinelGuard-<version>-velocity.jar` | 3.5.1, 4.1.1, 4.2.0, 4.3.0, 4.3.1 | 17 or newer (4.x needs 25 itself) |
 
-Paper has no 1.21.2 or exactly 26.1 server build. Paper versions before 1.21 (including 1.8 to 1.20), other forks and Folia are not supported.
+Paper has no 1.21.2 or exactly 26.1 server build. Paper versions before 1.21 (including 1.8 to 1.20), are not supported. Folia and Leaf are supported since 3.0.0.
 
 **How one JAR covers every version.** The Paper JAR is compiled against the oldest supported API (Paper 1.21) and the Velocity JAR against the oldest (Velocity 3.5.1). CI then checks, for every supported version, that each class, method and field the JAR uses exists there with the same signature (`tools/api_compat.py`), and boots the same JARs on a real Paper server with every Velocity version. A newer API version is added to the CI lists only after that check passes.
 

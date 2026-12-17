@@ -86,7 +86,7 @@ public class PunishmentListener implements Listener {
                             + (shared ? plugin.getConfigManager().colorize(" &8(umumiy IP: " + accounts + " ta akkaunt, alt bo'lmasligi mumkin)") : "");
 
                     for (Player staff : Bukkit.getOnlinePlayers()) {
-                        if (staff.hasPermission("guard.staff") || staff.hasPermission("sus.admin") || staff.isOp()) {
+                        if (staff.hasPermission("sentinel.guard.staff") || staff.hasPermission("sentinel.guard.sus") || staff.isOp()) {
                             staff.sendMessage(alert);
                         }
                     }

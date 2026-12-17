@@ -28,7 +28,7 @@ public class IpBanCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         ConfigManager config = plugin.getConfigManager();
-        if (!sender.hasPermission("guard.ipban") && !sender.hasPermission("guard.admin") && !sender.isOp()) {
+        if (!sender.hasPermission("sentinel.guard.ipban") && !sender.hasPermission("sentinel.guard.admin") && !sender.isOp()) {
             sender.sendMessage(config.getMessage("no-permission"));
             return true;
         }
@@ -88,7 +88,7 @@ public class IpBanCommand implements CommandExecutor, TabCompleter {
             String kickScreen = plugin.getPunishmentFormatter().buildBanScreen(record);
             for (Player p : plugin.getPunishmentManager().enforcesBans() ? Bukkit.getOnlinePlayers() : List.<Player>of()) {
                 if (p.getUniqueId().equals(finalTarget) || IpAddresses.sameNetwork(record.getTargetIp(), DataFiles.ip(p))) {
-                    p.kickPlayer(kickScreen);
+                    uz.sentinel.guard.paper.util.Threads.kick(p, kickScreen);
                 }
             }
         });
@@ -96,7 +96,7 @@ public class IpBanCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (!sender.hasPermission("guard.ipban") && !sender.hasPermission("guard.admin") && !sender.isOp()) {
+        if (!sender.hasPermission("sentinel.guard.ipban") && !sender.hasPermission("sentinel.guard.admin") && !sender.isOp()) {
             return Collections.emptyList();
         }
         if (args.length == 1) {

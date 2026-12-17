@@ -26,7 +26,7 @@ public class SusCommand implements CommandExecutor, TabCompleter {
         ConfigManager config = plugin.getConfigManager();
         String cmdName = command.getName().toLowerCase();
 
-        if (!sender.hasPermission("sus.admin") && !sender.hasPermission("guard.admin") && !sender.isOp()) {
+        if (!sender.hasPermission("sentinel.guard.sus") && !sender.hasPermission("sentinel.guard.admin") && !sender.isOp()) {
             sender.sendMessage(config.getMessage("no-permission"));
             return true;
         }
@@ -82,7 +82,7 @@ public class SusCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (!sender.hasPermission("sus.admin") && !sender.hasPermission("guard.admin") && !sender.isOp()) {
+        if (!sender.hasPermission("sentinel.guard.sus") && !sender.hasPermission("sentinel.guard.admin") && !sender.isOp()) {
             return Collections.emptyList();
         }
         String cmdName = command.getName().toLowerCase();
@@ -92,7 +92,7 @@ public class SusCommand implements CommandExecutor, TabCompleter {
         } else if (cmdName.equals("addsus")) {
             if (args.length == 1) {
                 for (Player p : Bukkit.getOnlinePlayers()) {
-                    if (p.isOp() || p.hasPermission("sus.admin")) continue;
+                    if (p.isOp() || p.hasPermission("sentinel.guard.sus")) continue;
                     completions.add(p.getName());
                 }
             } else if (args.length == 2) {

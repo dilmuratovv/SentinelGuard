@@ -243,7 +243,7 @@ public class PunishmentManager {
     private void kickIfOnline(PunishmentRecord record, NetworkPunishment row) {
         if (record.getTargetUuid() == null || Duration.between(row.createdAt(), Instant.now()).abs().getSeconds() > 30) return;
         Player online = Bukkit.getPlayer(record.getTargetUuid());
-        if (online != null) online.kickPlayer(plugin.getConfigManager().colorize("&c" + record.getReason()));
+        if (online != null) uz.sentinel.guard.paper.util.Threads.kick(online, plugin.getConfigManager().colorize("&c" + record.getReason()));
     }
 
     /** Inserts or updates a network row in the cache; returns the cached record. Server thread only. */
@@ -342,7 +342,7 @@ public class PunishmentManager {
             boolean account = p.getUniqueId().equals(record.getTargetUuid());
             boolean address = record.getType() == PunishmentType.IP_BAN && record.getTargetIp() != null
                     && IpAddresses.sameNetwork(record.getTargetIp(), DataFiles.ip(p));
-            if (account || address) p.kickPlayer(screen);
+            if (account || address) uz.sentinel.guard.paper.util.Threads.kick(p, screen);
         }
     }
 
@@ -414,7 +414,7 @@ public class PunishmentManager {
             createPunishment(PunishmentType.BAN, targetUuid, targetName, targetIp, staff, reason, dur, false, rec -> {
                 plugin.getPunishmentFormatter().broadcastPunishment(rec);
                 Player targetPlayer = Bukkit.getPlayer(targetUuid);
-                if (targetPlayer != null && enforcesBans()) targetPlayer.kickPlayer(plugin.getPunishmentFormatter().buildBanScreen(rec));
+                if (targetPlayer != null && enforcesBans()) uz.sentinel.guard.paper.util.Threads.kick(targetPlayer, plugin.getPunishmentFormatter().buildBanScreen(rec));
             });
         } else if (actType.equals("kick")) {
             createPunishment(PunishmentType.KICK, targetUuid, targetName, targetIp, staff, reason, 0, false, rec -> {
@@ -422,7 +422,7 @@ public class PunishmentManager {
                 Player targetPlayer = Bukkit.getPlayer(targetUuid);
                 if (targetPlayer != null) {
                     plugin.getFreezeManager().markStaffKick(targetUuid); // follows a staff warn: keeps a freeze, no auto-ban
-                    targetPlayer.kickPlayer(plugin.getConfigManager().colorize("&cKo'p ogohlantirish sababli serverdan chiqarildingiz!"));
+                    uz.sentinel.guard.paper.util.Threads.kick(targetPlayer, plugin.getConfigManager().colorize("&cKo'p ogohlantirish sababli serverdan chiqarildingiz!"));
                 }
             });
         }
@@ -870,7 +870,7 @@ public class PunishmentManager {
 
     private void requestSave() {
         if (plugin.isEnabled()) {
-            Bukkit.getScheduler().runTaskAsynchronously(plugin, this::saveData);
+            uz.sentinel.common.Sched.async(plugin, this::saveData);
         } else {
             saveData();
         }

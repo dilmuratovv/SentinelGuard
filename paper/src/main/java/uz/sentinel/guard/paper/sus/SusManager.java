@@ -67,7 +67,7 @@ public class SusManager {
 
     public void addSus(UUID uuid, String name, String reason, String staff, IntConsumer onDone) {
         Player onlinePlayer = Bukkit.getPlayer(uuid);
-        if (onlinePlayer != null && (onlinePlayer.isOp() || onlinePlayer.hasPermission("guard.admin.bypass") || onlinePlayer.hasPermission("guard.admin") || onlinePlayer.hasPermission("guard.staff") || onlinePlayer.hasPermission("sus.admin"))) {
+        if (onlinePlayer != null && (onlinePlayer.isOp() || onlinePlayer.hasPermission("sentinel.guard.bypass") || onlinePlayer.hasPermission("sentinel.guard.admin") || onlinePlayer.hasPermission("sentinel.guard.staff") || onlinePlayer.hasPermission("sentinel.guard.sus"))) {
             onDone.accept(-1);
             return;
         }
@@ -179,7 +179,7 @@ public class SusManager {
     private void requestSave() {
         if (this.network != null) return;
         if (this.plugin.isEnabled()) {
-            Bukkit.getScheduler().runTaskAsynchronously(this.plugin, this::saveData);
+            uz.sentinel.common.Sched.async(this.plugin, this::saveData);
         } else {
             this.saveData();
         }

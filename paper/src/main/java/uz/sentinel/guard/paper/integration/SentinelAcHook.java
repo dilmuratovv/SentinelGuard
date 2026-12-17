@@ -17,7 +17,7 @@ public final class SentinelAcHook implements Listener, AutoCloseable {
     private final Map<String, Counter> counts = new LinkedHashMap<>();
     private Object bus, owner;
     private Method unregister;
-    private org.bukkit.scheduler.BukkitTask task;
+    private uz.sentinel.common.Sched.Task task;
     private long nextAttempt;
     private record Flag(UUID player, String name, String check) {}
     private record Counter(int count, long since, long window) {}
@@ -101,7 +101,7 @@ public final class SentinelAcHook implements Listener, AutoCloseable {
     public SentinelAcHook(GuardPlugin plugin) { this.plugin = plugin; }
     public void start() {
         Bukkit.getPluginManager().registerEvents(this, plugin);
-        task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 20);
+        task = uz.sentinel.common.Sched.globalTimer(plugin, this::tick, 1, 20);
     }
     @EventHandler public void onEnable(PluginEnableEvent e) {
         if (e.getPlugin().getName().equals("SentinelAC")) nextAttempt = 0;

@@ -27,7 +27,7 @@ public class HistoryCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         ConfigManager config = plugin.getConfigManager();
-        if (!sender.hasPermission("guard.history") && !sender.hasPermission("guard.admin") && !sender.isOp()) {
+        if (!sender.hasPermission("sentinel.guard.history") && !sender.hasPermission("sentinel.guard.admin") && !sender.isOp()) {
             sender.sendMessage(config.getMessage("no-permission"));
             return true;
         }
@@ -69,7 +69,7 @@ public class HistoryCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (!sender.hasPermission("guard.history") && !sender.hasPermission("guard.admin") && !sender.isOp()) {
+        if (!sender.hasPermission("sentinel.guard.history") && !sender.hasPermission("sentinel.guard.admin") && !sender.isOp()) {
             return Collections.emptyList();
         }
         if (args.length == 1) {

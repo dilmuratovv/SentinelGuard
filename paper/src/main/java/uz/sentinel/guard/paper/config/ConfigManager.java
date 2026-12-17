@@ -26,6 +26,12 @@ public class ConfigManager {
     private final Map<String, String> colorCache = new ConcurrentHashMap<>(256);
     private final Map<String, String> messageCache = new ConcurrentHashMap<>(128);
     private String cachedPrefix = "";
+    private final uz.sentinel.common.Msg msg = new uz.sentinel.common.Msg("SentinelGuard");
+    /** 2.x defaults that 3.0.0 replaced; a file that still has them gets the new text. */
+    private static final Map<String, Object> OLD_DEFAULTS = Map.of(
+            "messages.prefix", "&8[&cSentinelGuard&8] ",
+            "messages.no-permission", "&cBu amaldan foydalanish uchun ruxsatingiz yetarli emas!",
+            "messages.player-not-found", "&cO'yinchi topilmadi yoki oflayn!");
 
     public ConfigManager(GuardPlugin plugin) {
         this.plugin = plugin;
@@ -33,13 +39,20 @@ public class ConfigManager {
     }
 
     public void reload() {
-        this.plugin.saveDefaultConfig();
+        // 2.x kept the prefix at the top level; 3.0.0 has it under messages like every Sentinel plugin.
+        uz.sentinel.common.config.ConfigMigration.run(this.plugin, Map.of("prefix", "messages.prefix"), OPEN_MAPS, OLD_DEFAULTS);
         this.plugin.reloadConfig();
         this.config = this.plugin.getConfig();
         this.colorCache.clear();
         this.messageCache.clear();
-        this.cachedPrefix = colorize(this.config.getString("prefix", "&8[&cSentinelGuard&8] "));
+        this.msg.load(this.config.getConfigurationSection("messages"));
+        this.cachedPrefix = colorize(this.msg.prefix());
     }
+
+    /** Sections that hold the admin's own entries; their default entries are not added back. */
+    private static final java.util.Set<String> OPEN_MAPS = java.util.Set.of("warn-settings.thresholds", "mods.display-names", "integrations.sentinelac.checks");
+
+    public uz.sentinel.common.Msg msg() { return this.msg; }
 
     public FileConfiguration getConfig() {
         return this.config;

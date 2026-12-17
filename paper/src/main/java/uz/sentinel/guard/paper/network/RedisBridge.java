@@ -76,7 +76,7 @@ final class RedisBridge implements AutoCloseable {
                         .getString("network.staff-chat-format", "&8[&cStaffChat&8] &7[{server}] &b{staff}&8: &f{message}"))
                         .replace("{server}", parts[1]).replace("{staff}", parts[2]).replace("{message}", parts[3]);
                 for (Player p : Bukkit.getOnlinePlayers()) {
-                    if (p.hasPermission("guard.staffchat") || p.hasPermission("sus.admin") || p.isOp()) p.sendMessage(line);
+                    if (p.hasPermission("sentinel.guard.staffchat") || p.hasPermission("sentinel.guard.sus") || p.isOp()) p.sendMessage(line);
                 }
                 Bukkit.getConsoleSender().sendMessage(line);
             });

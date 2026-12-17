@@ -4,6 +4,7 @@ main: uz.sentinel.guard.paper.GuardPlugin
 api-version: '${guard.api}'
 authors: [ azicoo ]
 website: https://github.com/dilmuratovv/SentinelGuard
+folia-supported: true
 softdepend: [ SentinelAC, SentinelAD, SentinelAX-ray, SentinelAE ]
 # Loaded by Paper's library loader from Maven Central; only used in network mode.
 libraries:
@@ -13,174 +14,296 @@ libraries:
 description: SentinelGuard network moderation
 
 permissions:
+  sentinel.guard.admin:
+    description: Every GUARD permission except bypass
+    default: op
+    children:
+      sentinel.guard.help: true
+      sentinel.guard.version: true
+      sentinel.guard.reload: true
+      sentinel.guard.status: true
+      sentinel.guard.stats: true
+      sentinel.guard.mods: true
+      sentinel.guard.iplimit: true
+      sentinel.guard.iplimit.release: true
+      sentinel.guard.import-legacy: true
+      sentinel.guard.staff: true
+      sentinel.guard.ban: true
+      sentinel.guard.unban: true
+      sentinel.guard.ipban: true
+      sentinel.guard.unbanip: true
+      sentinel.guard.mute: true
+      sentinel.guard.unmute: true
+      sentinel.guard.kick: true
+      sentinel.guard.warn: true
+      sentinel.guard.unwarn: true
+      sentinel.guard.history: true
+      sentinel.guard.alts: true
+      sentinel.guard.staffchat: true
+      sentinel.guard.staffhistory: true
+      sentinel.guard.freeze: true
+      sentinel.guard.sus: true
+      sentinel.guard.mods.alerts: true
+  sentinel.guard.help:
+    default: op
+  sentinel.guard.version:
+    default: op
+  sentinel.guard.reload:
+    default: op
+  sentinel.guard.status:
+    default: op
+  sentinel.guard.stats:
+    default: op
+  sentinel.guard.mods:
+    description: /sg mods <player>
+    default: op
+  sentinel.guard.iplimit:
+    description: /sg iplimit <player|ip>
+    default: op
+  sentinel.guard.iplimit.release:
+    description: /sg iplimit release <player>
+    default: op
+  sentinel.guard.import-legacy:
+    default: op
+  sentinel.guard.staff:
+    description: Moderation broadcasts and staff alerts
+    default: op
+  sentinel.guard.ban:
+    default: op
+  sentinel.guard.unban:
+    default: op
+  sentinel.guard.ipban:
+    default: op
+  sentinel.guard.unbanip:
+    default: op
+  sentinel.guard.mute:
+    default: op
+  sentinel.guard.unmute:
+    default: op
+  sentinel.guard.kick:
+    default: op
+  sentinel.guard.warn:
+    default: op
+  sentinel.guard.unwarn:
+    default: op
+  sentinel.guard.history:
+    default: op
+  sentinel.guard.alts:
+    default: op
+  sentinel.guard.staffchat:
+    default: op
+  sentinel.guard.staffhistory:
+    default: op
+  sentinel.guard.freeze:
+    default: op
+  sentinel.guard.sus:
+    description: Suspicious players GUI, /addsus, /clearsus
+    default: op
+  sentinel.guard.mods.alerts:
+    description: Receives banned-mod alerts
+    default: op
+  sentinel.guard.bypass:
+    description: Cannot be banned, muted or frozen
+    default: false
+  sentinel.guard.mods.bypass:
+    description: Banned-mod check does not apply (trusted clients)
+    default: false
+  sentinel.guard.iplimit.bypass:
+    description: Not counted by the accounts-per-IP limit
+    default: false
+  # Old names (before 3.0.0) keep working: each grants the new permission.
   guard.admin:
-    description: Full administrative access to Guard plugin.
     default: op
+    children:
+      sentinel.guard.admin: true
   guard.staff:
-    description: Access to moderation commands and broadcasts.
     default: op
+    children:
+      sentinel.guard.staff: true
   guard.ban:
-    description: Permission to ban players.
     default: op
+    children:
+      sentinel.guard.ban: true
   guard.unban:
-    description: Permission to unban players.
     default: op
+    children:
+      sentinel.guard.unban: true
   guard.ipban:
-    description: Permission to IP-ban players.
     default: op
+    children:
+      sentinel.guard.ipban: true
   guard.unbanip:
-    description: Permission to unban IP addresses.
     default: op
+    children:
+      sentinel.guard.unbanip: true
   guard.mute:
-    description: Permission to mute players.
     default: op
+    children:
+      sentinel.guard.mute: true
   guard.unmute:
-    description: Permission to unmute players.
     default: op
+    children:
+      sentinel.guard.unmute: true
   guard.kick:
-    description: Permission to kick players.
     default: op
+    children:
+      sentinel.guard.kick: true
   guard.warn:
-    description: Permission to warn players.
     default: op
+    children:
+      sentinel.guard.warn: true
   guard.unwarn:
-    description: Permission to unwarn players.
     default: op
+    children:
+      sentinel.guard.unwarn: true
   guard.history:
-    description: Permission to view player punishment and sus history.
     default: op
+    children:
+      sentinel.guard.history: true
   guard.alts:
-    description: Permission to view alternate accounts and IP records.
     default: op
+    children:
+      sentinel.guard.alts: true
   guard.staffchat:
-    description: Permission to use and view staff chat.
     default: op
+    children:
+      sentinel.guard.staffchat: true
   guard.staffhistory:
-    description: Permission to view staff punishment history.
     default: op
+    children:
+      sentinel.guard.staffhistory: true
   guard.freeze:
-    description: Permission to freeze and unfreeze players.
     default: op
+    children:
+      sentinel.guard.freeze: true
   guard.admin.bypass:
-    description: Immunity from being banned, muted, or frozen.
     default: false
-  sus.admin:
-    description: Legacy permission for sus monitoring and freeze.
-    default: op
+    children:
+      sentinel.guard.bypass: true
   guard.mods.bypass:
-    description: Banned-mod check does not apply (trusted clients).
     default: false
+    children:
+      sentinel.guard.mods.bypass: true
   guard.mods.alerts:
-    description: Receive banned-mod alerts (guard.staff and guard.admin receive them too).
     default: op
+    children:
+      sentinel.guard.mods.alerts: true
+  sus.admin:
+    default: op
+    children:
+      sentinel.guard.sus: true
+      sentinel.guard.freeze: true
+  sentinelguard.iplimit.bypass:
+    default: false
+    children:
+      sentinel.guard.iplimit.bypass: true
 
 commands:
   ban:
     description: Ban a player permanently or temporarily.
     aliases: [ tempban, tban ]
-    permission: guard.ban
+    permission: sentinel.guard.ban
     usage: /ban <player> [duration] [reason] [-s]
 
   unban:
     description: Unban a banned player.
     aliases: [ pardon ]
-    permission: guard.unban
+    permission: sentinel.guard.unban
     usage: /unban <player> [reason] [-s]
 
   ipban:
     description: Ban an IP or player permanently or temporarily.
     aliases: [ ban-ip, tempipban ]
-    permission: guard.ipban
+    permission: sentinel.guard.ipban
     usage: /ipban <player|ip> [duration] [reason] [-s]
 
   unbanip:
     description: Unban an IP address.
     aliases: [ pardonip, pardon-ip ]
-    permission: guard.unbanip
+    permission: sentinel.guard.unbanip
     usage: /unbanip <ip> [reason] [-s]
 
   mute:
     description: Mute a player in chat permanently or temporarily.
     aliases: [ tempmute, tmute ]
-    permission: guard.mute
+    permission: sentinel.guard.mute
     usage: /mute <player> [duration] [reason] [-s]
 
   unmute:
     description: Unmute a muted player.
-    permission: guard.unmute
+    permission: sentinel.guard.unmute
     usage: /unmute <player> [reason] [-s]
 
   kick:
     description: Kick a player from the server.
-    permission: guard.kick
+    permission: sentinel.guard.kick
     usage: /kick <player> [reason] [-s]
 
   warn:
     description: Warn a player.
-    permission: guard.warn
+    permission: sentinel.guard.warn
     usage: /warn <player> [reason] [-s]
 
   unwarn:
     description: Remove warnings from a player.
-    permission: guard.unwarn
+    permission: sentinel.guard.unwarn
     usage: /unwarn <player> <id|all>
 
   warnings:
     description: Check active warnings for a player.
-    permission: guard.warn
+    permission: sentinel.guard.warn
     usage: /warnings <player>
 
   history:
     description: Open the punishment and suspicious history GUI.
     aliases: [ check, punishments, modlogs ]
-    permission: guard.history
+    permission: sentinel.guard.history
     usage: /history <player>
 
   alts:
     description: Check alternate accounts and IP logins for a player.
     aliases: [ dupeip ]
-    permission: guard.alts
+    permission: sentinel.guard.alts
     usage: /alts <player|ip>
 
   staffchat:
     description: Send a private message to all online staff members.
     aliases: [ sc ]
-    permission: guard.staffchat
+    permission: sentinel.guard.staffchat
     usage: /staffchat <message>
 
   staffhistory:
     description: View punishment history performed by a staff member.
-    permission: guard.staffhistory
+    permission: sentinel.guard.staffhistory
     usage: /staffhistory <staff>
 
   sus:
     description: Open the suspicious players GUI or reload configuration.
-    permission: sus.admin
+    permission: sentinel.guard.sus
     usage: /sus [reload]
 
   addsus:
     description: Add a player to the suspicious list with a reason.
-    permission: sus.admin
+    permission: sentinel.guard.sus
     usage: /addsus <player> <reason>
 
   clearsus:
     description: Clear the list of suspicious players.
-    permission: sus.admin
+    permission: sentinel.guard.sus
     usage: /clearsus
 
   freeze:
     description: Freeze a player, blocking movement and chat.
     aliases: [ ss ]
-    permission: sus.admin
+    permission: sentinel.guard.freeze
     usage: /freeze <player>
 
   unfreeze:
     description: Unfreeze a player.
-    permission: sus.admin
+    permission: sentinel.guard.freeze
     usage: /unfreeze <player>
 
   sg:
     aliases: [ sentinelguard, sguard, sentinelg ]
-    description: Guard plugin main command and reload.
-    permission: guard.admin
-    usage: /sg [reload|status|stats|import-legacy|help|info]
+    description: SentinelGuard main command
+    usage: /sg <help|version|reload|status|stats|mods|iplimit|import-legacy>

@@ -17,7 +17,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRegisterChannelEvent;
-import org.bukkit.scheduler.BukkitTask;
 import uz.sentinel.guard.paper.GuardPlugin;
 
 /**
@@ -26,8 +25,8 @@ import uz.sentinel.guard.paper.GuardPlugin;
  * their channels are not seen: this stops mods that announce themselves, it is not a full mod inventory.
  */
 public final class ModGuard implements Listener {
-    public static final String BYPASS = "guard.mods.bypass";
-    public static final String ALERTS = "guard.mods.alerts";
+    public static final String BYPASS = "sentinel.guard.mods.bypass";
+    public static final String ALERTS = "sentinel.guard.mods.alerts";
 
     private final GuardPlugin plugin;
     private volatile ModPolicy policy = new ModPolicy(List.of(), List.of(), List.of(), s -> { });
@@ -37,7 +36,7 @@ public final class ModGuard implements Listener {
     private volatile int delayTicks;
     /** Human-readable mod names by namespace / channel / "brand:x" (mods.display-names), lower case keys. */
     private volatile Map<String, String> names = Map.of();
-    private final Map<UUID, BukkitTask> rechecks = new HashMap<>();
+    private final Map<UUID, uz.sentinel.common.Sched.Task> rechecks = new HashMap<>();
     /** Players already handled this session (one alert / kick per player, not one per channel). */
     private final Set<UUID> handled = new HashSet<>();
     private long detections, kicks;
@@ -85,7 +84,7 @@ public final class ModGuard implements Listener {
     }
 
     public void close() {
-        rechecks.values().forEach(BukkitTask::cancel);
+        rechecks.values().forEach(uz.sentinel.common.Sched.Task::cancel);
         rechecks.clear();
         handled.clear();
     }
@@ -95,7 +94,7 @@ public final class ModGuard implements Listener {
         Player p = e.getPlayer();
         handled.remove(p.getUniqueId());
         inspectAll(p);
-        BukkitTask old = rechecks.put(p.getUniqueId(), Bukkit.getScheduler().runTaskLater(plugin, () -> {
+        uz.sentinel.common.Sched.Task old = rechecks.put(p.getUniqueId(), uz.sentinel.common.Sched.entityLater(plugin, p, () -> {
             rechecks.remove(p.getUniqueId());
             if (p.isOnline()) inspectAll(p);
         }, delayTicks));
@@ -104,7 +103,7 @@ public final class ModGuard implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void quit(PlayerQuitEvent e) {
-        BukkitTask t = rechecks.remove(e.getPlayer().getUniqueId());
+        uz.sentinel.common.Sched.Task t = rechecks.remove(e.getPlayer().getUniqueId());
         if (t != null) t.cancel();
         handled.remove(e.getPlayer().getUniqueId());
     }
@@ -114,7 +113,8 @@ public final class ModGuard implements Listener {
         UUID id = e.getPlayer().getUniqueId();
         String channel = e.getChannel();
         // may arrive off the main thread; judge on it, after the registration has finished
-        Bukkit.getScheduler().runTask(plugin, () -> {
+        Player who = e.getPlayer();
+        uz.sentinel.common.Sched.entity(plugin, who, () -> {
             Player p = Bukkit.getPlayer(id);
             if (p != null) inspect(p, channel, policy.channel(channel));
         });
@@ -157,7 +157,7 @@ public final class ModGuard implements Listener {
             seen[0] = now;
             seen[1] = 0;
             for (Player staff : Bukkit.getOnlinePlayers()) {
-                if (staff != p && (staff.hasPermission(ALERTS) || staff.hasPermission("guard.staff") || staff.hasPermission("guard.admin"))) staff.sendMessage(alert);
+                if (staff != p && (staff.hasPermission(ALERTS) || staff.hasPermission("sentinel.guard.staff") || staff.hasPermission("sentinel.guard.admin"))) staff.sendMessage(alert);
             }
         } else {
             seen[1]++;
@@ -170,7 +170,7 @@ public final class ModGuard implements Listener {
             String msg = cfg.colorize(plugin.getConfig().getString("mods.kick-message",
                     "&cTaqiqlangan mod aniqlandi: &e{mod}\n&7Uni o'chirib, qaytadan kiring.").replace("{mod}", mod).replace("{rule}", ruleText));
             // not from inside the join or registration callback that found it
-            Bukkit.getScheduler().runTask(plugin, () -> { if (p.isOnline() && !p.hasPermission(BYPASS)) p.kickPlayer(msg); });
+            uz.sentinel.common.Sched.entity(plugin, p, () -> { if (p.isOnline() && !p.hasPermission(BYPASS)) p.kickPlayer(msg); });
         }
     }
 

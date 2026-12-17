@@ -18,7 +18,7 @@ public class StaffChatCommand implements CommandExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         ConfigManager config = plugin.getConfigManager();
-        if (!sender.hasPermission("guard.staffchat") && !sender.hasPermission("guard.admin") && !sender.isOp()) {
+        if (!sender.hasPermission("sentinel.guard.staffchat") && !sender.hasPermission("sentinel.guard.admin") && !sender.isOp()) {
             sender.sendMessage(config.getMessage("no-permission"));
             return true;
         }
@@ -35,7 +35,7 @@ public class StaffChatCommand implements CommandExecutor {
                 .replace("{message}", message);
 
         for (Player p : Bukkit.getOnlinePlayers()) {
-            if (p.hasPermission("guard.staffchat") || p.hasPermission("sus.admin") || p.isOp()) {
+            if (p.hasPermission("sentinel.guard.staffchat") || p.hasPermission("sentinel.guard.sus") || p.isOp()) {
                 p.sendMessage(format);
             }
         }

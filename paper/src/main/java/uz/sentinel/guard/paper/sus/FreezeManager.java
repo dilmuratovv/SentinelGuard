@@ -7,7 +7,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitTask;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -20,35 +19,38 @@ public class FreezeManager {
     private final Set<UUID> pendingRefreeze = ConcurrentHashMap.newKeySet();
     /** Whether each frozen player could fly before (frozen in mid-air they get flight so they are not kicked). */
     private final Map<UUID, Boolean> hadFlight = new ConcurrentHashMap<>();
-    private BukkitTask watchdog;
-    private BukkitTask alertTask;
+    private uz.sentinel.common.Sched.Task watchdog;
+    private uz.sentinel.common.Sched.Task alertTask;
 
     public FreezeManager(GuardPlugin plugin) {
         this.plugin = plugin;
         this.startAlertTask();
         // Pulls frozen players back (riptide, knockback, a vehicle they were already in) and out of vehicles.
-        this.watchdog = Bukkit.getScheduler().runTaskTimer(this.plugin, () -> {
+        this.watchdog = uz.sentinel.common.Sched.globalTimer(this.plugin, () -> {
             for (UUID uuid : this.frozenPlayers) {
                 Player p = Bukkit.getPlayer(uuid);
                 Location at = this.freezeLocations.get(uuid);
                 if (p == null || at == null) continue;
-                if (p.isInsideVehicle()) p.leaveVehicle();
-                if (p.isGliding()) p.setGliding(false);
-                if (p.getWorld() != at.getWorld() || p.getLocation().distanceSquared(at) > 0.25) {
-                    p.teleport(at, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN);
-                }
+                // the player's own thread (Folia region; the main thread on Paper)
+                uz.sentinel.common.Sched.onEntity(this.plugin, p, () -> {
+                    if (p.isInsideVehicle()) p.leaveVehicle();
+                    if (p.isGliding()) p.setGliding(false);
+                    if (p.getWorld() != at.getWorld() || p.getLocation().distanceSquared(at) > 0.25) {
+                        p.teleportAsync(at, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN);
+                    }
+                });
             }
         }, 10L, 10L);
     }
 
     public boolean wasFrozen(UUID uuid) {
-        BukkitTask deadline = this.returnDeadlines.remove(uuid);
+        uz.sentinel.common.Sched.Task deadline = this.returnDeadlines.remove(uuid);
         if (deadline != null) deadline.cancel();
         return this.pendingRefreeze.remove(uuid);
     }
 
     private final Set<UUID> staffKicks = ConcurrentHashMap.newKeySet();
-    private final Map<UUID, BukkitTask> returnDeadlines = new ConcurrentHashMap<>();
+    private final Map<UUID, uz.sentinel.common.Sched.Task> returnDeadlines = new ConcurrentHashMap<>();
 
     /** Guard's own /kick marks the player first, so the quit handler can tell a staff kick from an anticheat kick. */
     public void markStaffKick(UUID uuid) { this.staffKicks.add(uuid); }
@@ -57,9 +59,9 @@ public class FreezeManager {
 
     /** Runs {@code missed} if the player is not back within the grace period (the join handler cancels it). */
     public void awaitReturn(UUID uuid, long graceSeconds, Runnable missed) {
-        BukkitTask old = this.returnDeadlines.remove(uuid);
+        uz.sentinel.common.Sched.Task old = this.returnDeadlines.remove(uuid);
         if (old != null) old.cancel();
-        BukkitTask task = Bukkit.getScheduler().runTaskLater(this.plugin, () -> {
+        uz.sentinel.common.Sched.Task task = uz.sentinel.common.Sched.globalLater(this.plugin, () -> {
             this.returnDeadlines.remove(uuid);
             if (Bukkit.getPlayer(uuid) == null) missed.run();
         }, Math.max(1L, graceSeconds * 20L));
@@ -145,7 +147,7 @@ public class FreezeManager {
     }
 
     private void startAlertTask() {
-        this.alertTask = Bukkit.getScheduler().runTaskTimer(this.plugin, () -> {
+        this.alertTask = uz.sentinel.common.Sched.globalTimer(this.plugin, () -> {
             if (this.frozenPlayers.isEmpty()) {
                 return;
             }
@@ -168,7 +170,7 @@ public class FreezeManager {
             this.alertTask.cancel();
         }
         if (this.watchdog != null) this.watchdog.cancel();
-        for (BukkitTask task : this.returnDeadlines.values()) task.cancel();
+        for (uz.sentinel.common.Sched.Task task : this.returnDeadlines.values()) task.cancel();
         this.returnDeadlines.clear();
         this.frozenPlayers.clear();
         this.freezeLocations.clear();

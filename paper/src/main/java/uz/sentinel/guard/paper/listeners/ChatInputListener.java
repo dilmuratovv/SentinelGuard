@@ -52,7 +52,7 @@ public class ChatInputListener implements Listener {
     /** Chat events run on async threads; the sus list, permissions and the GUI are main-thread work. */
     private void processInput(Player admin, PendingInput input, String message) {
         if (!Bukkit.isPrimaryThread()) {
-            Bukkit.getScheduler().runTask(this.plugin, () -> { if (admin.isOnline()) processInput(admin, input, message); });
+            uz.sentinel.common.Sched.entity(this.plugin, admin, () -> { if (admin.isOnline()) processInput(admin, input, message); });
             return;
         }
         ConfigManager config = this.plugin.getConfigManager();

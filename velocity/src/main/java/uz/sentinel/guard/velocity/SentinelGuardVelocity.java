@@ -36,7 +36,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * IP), disconnects players as soon as a ban commits (outbox), and periodically re-checks everyone online.
  * Moderation commands run on the Paper servers; the proxy only enforces.
  */
-@Plugin(id="sentinelguard", name="SentinelGuard", version="2.7.0", authors={"azicoo"})
+@Plugin(id="sentinelguard", name="SentinelGuard", version="3.0.0", authors={"azicoo"})
 public final class SentinelGuardVelocity {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneOffset.UTC);
     private final ProxyServer proxy;
@@ -111,7 +111,7 @@ public final class SentinelGuardVelocity {
                     freezeNoReturnReason=Left during a screenshare check and did not return
                     freezeSwitchMessage=You are frozen for a check and cannot change servers.
                     # Accounts per address (same slots as ip-limit on the Paper servers). 0 = off here.
-                    # Every account holds a slot on the address it last joined from; sentinelguard.iplimit.bypass skips it.
+                    # Every account holds a slot on the address it last joined from; sentinel.guard.iplimit.bypass (old: sentinelguard.iplimit.bypass) skips it.
                     ipLimitMaxAccounts=0
                     ipLimitForgetAfterDays=30
                     # ip=limit pairs separated by commas (0 = unlimited), e.g. 1.2.3.4=10,5.6.7.8=0
@@ -190,7 +190,7 @@ public final class SentinelGuardVelocity {
                 }
                 Player player = event.getPlayer();
                 IpLimit.Settings limit = ipLimit;
-                if (limit.enabled() && !player.hasPermission("sentinelguard.iplimit.bypass")) {
+                if (limit.enabled() && !(player.hasPermission("sentinel.guard.iplimit.bypass") || player.hasPermission("sentinelguard.iplimit.bypass"))) {
                     String address = ip(player);
                     List<IpLimit.Slot> full = current.claimIpSlot(player.getUniqueId(), player.getUsername(), address, limit, Instant.now());
                     if (!full.isEmpty()) {
@@ -462,7 +462,7 @@ public final class SentinelGuardVelocity {
                     current == null ? NamedTextColor.RED : NamedTextColor.GREEN));
         }
         @Override public boolean hasPermission(Invocation invocation) {
-            return invocation.source().hasPermission("sentinelguard.proxy.admin");
+            return invocation.source().hasPermission("sentinel.guard.proxy") || invocation.source().hasPermission("sentinelguard.proxy.admin");
         }
     }
 

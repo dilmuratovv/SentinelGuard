@@ -29,7 +29,7 @@ public final class FlagHook implements Listener, AutoCloseable {
     private final Listener observer = new Listener() { };
     private Class<?> eventClass;
     private Method playerId, playerName, typeId, confidence, test, detail;
-    private org.bukkit.scheduler.BukkitTask task;
+    private uz.sentinel.common.Sched.Task task;
     private long nextAttempt;
     private record Counter(int count, long since) {}
 
@@ -45,7 +45,7 @@ public final class FlagHook implements Listener, AutoCloseable {
 
     public void start() {
         Bukkit.getPluginManager().registerEvents(this, plugin);
-        task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 20);
+        task = uz.sentinel.common.Sched.globalTimer(plugin, this::tick, 1, 20);
     }
 
     @EventHandler public void onEnable(PluginEnableEvent e) {

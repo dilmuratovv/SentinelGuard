@@ -28,7 +28,7 @@ public class WarnCommand implements CommandExecutor, TabCompleter {
         String cmdName = command.getName().toLowerCase();
 
         if (cmdName.equals("unwarn")) {
-            if (!sender.hasPermission("guard.unwarn") && !sender.hasPermission("guard.admin") && !sender.isOp()) {
+            if (!sender.hasPermission("sentinel.guard.unwarn") && !sender.hasPermission("sentinel.guard.admin") && !sender.isOp()) {
                 sender.sendMessage(config.getMessage("no-permission"));
                 return true;
             }
@@ -50,7 +50,7 @@ public class WarnCommand implements CommandExecutor, TabCompleter {
         }
 
         if (cmdName.equals("warnings")) {
-            if (!sender.hasPermission("guard.warn") && !sender.hasPermission("guard.admin") && !sender.isOp()) {
+            if (!sender.hasPermission("sentinel.guard.warn") && !sender.hasPermission("sentinel.guard.admin") && !sender.isOp()) {
                 sender.sendMessage(config.getMessage("no-permission"));
                 return true;
             }
@@ -67,7 +67,7 @@ public class WarnCommand implements CommandExecutor, TabCompleter {
         }
 
         // Standard /warn
-        if (!sender.hasPermission("guard.warn") && !sender.hasPermission("guard.admin") && !sender.isOp()) {
+        if (!sender.hasPermission("sentinel.guard.warn") && !sender.hasPermission("sentinel.guard.admin") && !sender.isOp()) {
             sender.sendMessage(config.getMessage("no-permission"));
             return true;
         }
@@ -117,7 +117,7 @@ public class WarnCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (!sender.hasPermission("guard.warn") && !sender.hasPermission("guard.admin") && !sender.isOp()) {
+        if (!sender.hasPermission("sentinel.guard.warn") && !sender.hasPermission("sentinel.guard.admin") && !sender.isOp()) {
             return Collections.emptyList();
         }
         if (args.length == 1) {

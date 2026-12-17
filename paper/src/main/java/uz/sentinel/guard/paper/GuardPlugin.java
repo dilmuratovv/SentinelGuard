@@ -15,7 +15,7 @@ import org.bukkit.command.PluginCommand;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.scheduler.BukkitTask;
+import uz.sentinel.common.Sched.Task;
 import uz.sentinel.guard.paper.network.LegacyImporter;
 import uz.sentinel.guard.paper.network.NetworkService;
 
@@ -41,12 +41,12 @@ public class GuardPlugin extends JavaPlugin {
     private ChatInputListener chatInputListener;
     private uz.sentinel.guard.paper.mods.ModGuard modGuard;
     private uz.sentinel.guard.paper.util.StaffRegistry staffRegistry;
-    private BukkitTask autoSaveTask;
+    private uz.sentinel.common.Sched.Task autoSaveTask;
     private uz.sentinel.guard.paper.integration.SentinelAcHook sentinelAcHook;
     private uz.sentinel.guard.paper.integration.FlagHook sentinelAdHook;
     private uz.sentinel.guard.paper.integration.FlagHook sentinelXrayHook;
     private volatile NetworkService network;
-    private BukkitTask networkRetryTask;
+    private uz.sentinel.common.Sched.Task networkRetryTask;
 
     public boolean isAcConnected() { return sentinelAcHook != null && sentinelAcHook.isConnected(); }
     public boolean isAdConnected() { return sentinelAdHook != null && sentinelAdHook.isConnected(); }
@@ -68,7 +68,6 @@ public class GuardPlugin extends JavaPlugin {
 
         // Initialize configuration and data managers
         this.configManager = new ConfigManager(this);
-        uz.sentinel.common.config.ConfigUpdate.run(this, java.util.Set.of());
         this.punishmentManager = new PunishmentManager(this);
         this.punishmentFormatter = new PunishmentFormatter(this);
         this.altManager = new AltManager(this);
@@ -82,7 +81,7 @@ public class GuardPlugin extends JavaPlugin {
         if (networkConfig != null && networkConfig.getBoolean("enabled", false)) {
             if (!startNetwork(networkConfig)) {
                 punishmentManager.setNetworkUnavailable(true);
-                networkRetryTask = Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> {
+                networkRetryTask = uz.sentinel.common.Sched.asyncTimer(this, () -> {
                     if (network == null) startNetwork(networkConfig);
                 }, 600L, 600L);
             }
@@ -103,7 +102,7 @@ public class GuardPlugin extends JavaPlugin {
         registerCommands();
 
         // Override CommandMap entries after server registers all plugins
-        Bukkit.getScheduler().runTask(this, () -> {
+        uz.sentinel.common.Sched.global(this, () -> {
             new CommandOverrideManager(this).overrideCommands();
         });
 
@@ -119,7 +118,7 @@ public class GuardPlugin extends JavaPlugin {
         // Periodic auto-save task
         long saveInterval = this.getConfig().getLong("settings.save-interval-minutes", 5L) * 1200L;
         if (saveInterval > 0) {
-            this.autoSaveTask = Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> {
+            this.autoSaveTask = uz.sentinel.common.Sched.asyncTimer(this, () -> {
                 if (punishmentManager != null) punishmentManager.saveData();
                 if (susManager != null) susManager.saveData();
                 if (altManager != null) altManager.saveData();
@@ -160,7 +159,7 @@ public class GuardPlugin extends JavaPlugin {
                 getLogger().info("Network database connected as server '" + service.serverId() + "'.");
                 if (section.getBoolean("import-legacy-on-start", true)) importLegacy(null);
             };
-            if (Bukkit.isPrimaryThread()) attach.run(); else Bukkit.getScheduler().runTask(this, attach);
+            if (Bukkit.isPrimaryThread()) attach.run(); else uz.sentinel.common.Sched.global(this, attach);
             return true;
         } catch (Exception | LinkageError e) {
             getLogger().log(Level.SEVERE, "SentinelGuard network database unavailable; logins are denied until it connects. Retrying every 30s.", e);
@@ -277,7 +276,7 @@ public class GuardPlugin extends JavaPlugin {
         register("unfreeze", freezeCmd, freezeCmd);
         register("ss", freezeCmd, freezeCmd);
 
-        GuardCommand guardCmd = new GuardCommand(this);
+        uz.sentinel.common.SentinelCommand guardCmd = GuardCommand.create(this, configManager.msg());
         register("sg", guardCmd, guardCmd);
     }
 

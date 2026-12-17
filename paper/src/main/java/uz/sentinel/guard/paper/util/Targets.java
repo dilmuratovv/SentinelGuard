@@ -57,7 +57,7 @@ public final class Targets {
             sender.sendMessage(plugin.getConfigManager().getMessage("player-not-found"));
             return;
         }
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        uz.sentinel.common.Sched.async(plugin, () -> {
             OfflinePlayer looked;
             try {
                 looked = Bukkit.getOfflinePlayer(name); // may call Mojang: never on the main thread
@@ -65,7 +65,7 @@ public final class Targets {
                 looked = null;
             }
             OfflinePlayer result = looked;
-            Bukkit.getScheduler().runTask(plugin, () -> {
+            uz.sentinel.common.Sched.global(plugin, () -> {
                 if (!plugin.isEnabled()) return;
                 if (result == null || (authenticating() && result.getUniqueId().version() == 3 && !result.hasPlayedBefore())) {
                     sender.sendMessage(plugin.getConfigManager().getMessage("player-not-found"));

@@ -26,7 +26,7 @@ import java.util.logging.Level;
  * server is protected on all of them.
  */
 public final class StaffRegistry {
-    public static final String[] STAFF_PERMISSIONS = {"guard.admin.bypass", "guard.admin", "guard.staff", "sus.admin"};
+    public static final String[] STAFF_PERMISSIONS = {"sentinel.guard.bypass", "sentinel.guard.admin", "sentinel.guard.staff", "sentinel.guard.sus"};
 
     private final JavaPlugin plugin;
     private final Path file;
@@ -34,13 +34,13 @@ public final class StaffRegistry {
     /** Network mode: staff seen on any server (sg_staff), refreshed every minute. */
     private final Set<UUID> networkStaff = ConcurrentHashMap.newKeySet();
     private volatile uz.sentinel.guard.network.JdbcPunishmentStore network;
-    private org.bukkit.scheduler.BukkitTask refresh;
+    private uz.sentinel.common.Sched.Task refresh;
 
     public void attachNetwork(uz.sentinel.guard.network.JdbcPunishmentStore store) {
         this.network = store;
         Set<UUID> mine = ConcurrentHashMap.newKeySet(); mine.addAll(staff);
         if (refresh != null) refresh.cancel();
-        refresh = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, () -> {
+        refresh = uz.sentinel.common.Sched.asyncTimer(plugin, () -> {
             var current = network;
             if (current == null) return;
             try {
@@ -78,9 +78,9 @@ public final class StaffRegistry {
         UUID uuid = player.getUniqueId();
         boolean changed = now ? staff.add(uuid) : staff.remove(uuid);
         boolean sharedChange = now ? networkStaff.add(uuid) : networkStaff.remove(uuid);
-        if (changed) Bukkit.getScheduler().runTaskAsynchronously(plugin, this::save);
+        if (changed) uz.sentinel.common.Sched.async(plugin, this::save);
         var current = network;
-        if (current != null && (changed || sharedChange)) Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        if (current != null && (changed || sharedChange)) uz.sentinel.common.Sched.async(plugin, () -> {
             try { current.setStaff(uuid, now, java.time.Instant.now()); }
             catch (Exception e) { plugin.getLogger().log(Level.WARNING, "Could not share staff status of " + player.getName(), e); }
         });
@@ -95,7 +95,7 @@ public final class StaffRegistry {
         Boolean luckPerms = luckPerms(uuid);
         if (luckPerms != null) {
             boolean changed = luckPerms ? staff.add(uuid) : staff.remove(uuid);
-            if (changed) Bukkit.getScheduler().runTaskAsynchronously(plugin, this::save);
+            if (changed) uz.sentinel.common.Sched.async(plugin, this::save);
             return luckPerms;
         }
         return staff.contains(uuid) || networkStaff.contains(uuid);
@@ -111,7 +111,7 @@ public final class StaffRegistry {
         if (loading == null || loading.isDone()) { then.run(); return; }
         loading.copy().orTimeout(3, TimeUnit.SECONDS).whenComplete((user, error) -> {
             if (!plugin.isEnabled()) return;
-            Bukkit.getScheduler().runTask(plugin, then);
+            uz.sentinel.common.Sched.global(plugin, then);
         });
     }
 

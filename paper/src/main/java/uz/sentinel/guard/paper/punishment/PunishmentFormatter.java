@@ -193,7 +193,7 @@ public class PunishmentFormatter {
 
     public void broadcastToStaff(String message) {
         for (Player p : Bukkit.getOnlinePlayers()) {
-            if (p.hasPermission("guard.staff") || p.hasPermission("guard.admin") || p.isOp() || p.hasPermission("sus.admin")) {
+            if (p.hasPermission("sentinel.guard.staff") || p.hasPermission("sentinel.guard.admin") || p.isOp() || p.hasPermission("sentinel.guard.sus")) {
                 p.sendMessage(message);
             }
         }

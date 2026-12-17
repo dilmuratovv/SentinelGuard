@@ -4,7 +4,6 @@ import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.scheduler.BukkitTask;
 import uz.sentinel.guard.network.JdbcPunishmentStore;
 import uz.sentinel.guard.network.NetworkPlayer;
 import uz.sentinel.guard.network.NetworkPunishment;
@@ -46,7 +45,7 @@ public final class NetworkService implements AutoCloseable {
     private final AtomicBoolean polling = new AtomicBoolean();
     private volatile long lastSequence;
     private volatile boolean closed;
-    private BukkitTask pollTask, pruneTask;
+    private uz.sentinel.common.Sched.Task pollTask, pruneTask;
     private RedisBridge redis;
 
     private NetworkService(GuardPlugin plugin, ConfigurationSection section) throws Exception {
@@ -97,9 +96,9 @@ public final class NetworkService implements AutoCloseable {
     public static NetworkService start(GuardPlugin plugin, ConfigurationSection section) throws Exception {
         NetworkService service = new NetworkService(plugin, section);
         long interval = Math.max(10L, section.getLong("poll-interval-ticks", 40L));
-        service.pollTask = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, service::poll, interval, interval);
+        service.pollTask = uz.sentinel.common.Sched.asyncTimer(plugin, service::poll, interval, interval);
         long retentionDays = Math.max(1L, section.getLong("outbox-retention-days", 7L));
-        service.pruneTask = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, () -> service.submit(store -> {
+        service.pruneTask = uz.sentinel.common.Sched.asyncTimer(plugin, () -> service.submit(store -> {
             int removed = store.pruneOutbox(Instant.now().minus(Duration.ofDays(retentionDays)));
             if (removed > 0) plugin.getLogger().fine("Pruned " + removed + " outbox rows");
             return removed;
@@ -156,7 +155,7 @@ public final class NetworkService implements AutoCloseable {
 
     public void sync(Runnable task) {
         if (!plugin.isEnabled()) return;
-        if (Bukkit.isPrimaryThread()) task.run(); else Bukkit.getScheduler().runTask(plugin, task);
+        if (Bukkit.isPrimaryThread()) task.run(); else uz.sentinel.common.Sched.global(plugin, task);
     }
 
     private record Changes(List<NetworkPunishment> punishments, List<NetworkPlayer> players, Map<UUID, Optional<NetworkSus>> sus) {}

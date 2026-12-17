@@ -53,24 +53,24 @@ public class GUIListener implements Listener {
         String required = null;
         if (holder instanceof QuickPunishGUI) {
             required = switch (rawSlot) {
-                case 10 -> "guard.warn";
-                case 11,12,13,14 -> "guard.mute";
-                case 19,20,21,22 -> "guard.ban";
-                case 23 -> "guard.kick";
-                default -> "sus.admin";
+                case 10 -> "sentinel.guard.warn";
+                case 11,12,13,14 -> "sentinel.guard.mute";
+                case 19,20,21,22 -> "sentinel.guard.ban";
+                case 23 -> "sentinel.guard.kick";
+                default -> "sentinel.guard.sus";
             };
         } else if (holder instanceof PlayerControlGUI) {
             required = switch (rawSlot) {
-                case 11 -> "guard.history";
-                case 12 -> "guard.freeze";
-                case 16 -> "guard.kick";
-                case 17 -> "guard.alts";
-                default -> "sus.admin";
+                case 11 -> "sentinel.guard.history";
+                case 12 -> "sentinel.guard.freeze";
+                case 16 -> "sentinel.guard.kick";
+                case 17 -> "sentinel.guard.alts";
+                default -> "sentinel.guard.sus";
             };
         } else if (holder instanceof MainSusGUI) {
-            required = clickType == ClickType.RIGHT && rawSlot < 45 ? "guard.freeze" : "sus.admin";
-        } else if (holder instanceof HistoryGUI) required = "guard.history";
-        if (required != null && !player.hasPermission(required) && !player.hasPermission("guard.admin")) {
+            required = clickType == ClickType.RIGHT && rawSlot < 45 ? "sentinel.guard.freeze" : "sentinel.guard.sus";
+        } else if (holder instanceof HistoryGUI) required = "sentinel.guard.history";
+        if (required != null && !player.hasPermission(required) && !player.hasPermission("sentinel.guard.admin")) {
             player.sendMessage(config.getMessage("no-permission"));
             player.closeInventory();
             return;
@@ -104,7 +104,7 @@ public class GUIListener implements Listener {
                     } else if (clickType == ClickType.SHIFT_RIGHT) {
                         // Direct Teleport To
                         if (targetPlayer != null && targetPlayer.isOnline()) {
-                            player.teleport(targetPlayer.getLocation());
+                            uz.sentinel.guard.paper.util.Threads.teleport(player, targetPlayer.getLocation());
                             player.sendMessage(config.getMessage("teleport-me-to-target").replace("{player}", targetPlayer.getName()));
                         } else {
                             player.sendMessage(config.getMessage("player-not-found"));
@@ -155,14 +155,14 @@ public class GUIListener implements Listener {
                 }
             } else if (rawSlot == 13) { // TP Here
                 if (targetPlayer != null && targetPlayer.isOnline()) {
-                    targetPlayer.teleport(player.getLocation());
+                    uz.sentinel.guard.paper.util.Threads.teleport(targetPlayer, player.getLocation());
                     player.sendMessage(config.getMessage("teleport-target-to-me").replace("{player}", targetPlayer.getName()));
                 } else {
                     player.sendMessage(config.getMessage("player-not-found"));
                 }
             } else if (rawSlot == 14) { // TP To
                 if (targetPlayer != null && targetPlayer.isOnline()) {
-                    player.teleport(targetPlayer.getLocation());
+                    uz.sentinel.guard.paper.util.Threads.teleport(player, targetPlayer.getLocation());
                     player.sendMessage(config.getMessage("teleport-me-to-target").replace("{player}", targetPlayer.getName()));
                 } else {
                     player.sendMessage(config.getMessage("player-not-found"));
@@ -184,7 +184,7 @@ public class GUIListener implements Listener {
                             targetPlayer.getUniqueId(), targetPlayer.getName(), DataFiles.ip(targetPlayer),
                             player, kickReason, 0, false, rec -> plugin.getPunishmentFormatter().broadcastPunishment(rec));
                     plugin.getFreezeManager().markStaffKick(targetPlayer.getUniqueId()); // a staff kick keeps a freeze, no auto-ban
-                    targetPlayer.kickPlayer(config.colorize("&c" + kickReason));
+                    uz.sentinel.guard.paper.util.Threads.kick(targetPlayer, config.colorize("&c" + kickReason));
                     player.closeInventory();
                 } else {
                     player.sendMessage(config.getMessage("player-not-found"));
@@ -265,7 +265,7 @@ public class GUIListener implements Listener {
                             entry.getPlayerUuid(), entry.getPlayerName(), ip, player, "Qoidabuzarlik", 24 * 60 * 60 * 1000L, false, rec -> {
                         plugin.getPunishmentFormatter().broadcastPunishment(rec);
                         if (targetPlayer != null && targetPlayer.isOnline() && plugin.getPunishmentManager().enforcesBans()) {
-                            targetPlayer.kickPlayer(plugin.getPunishmentFormatter().buildBanScreen(rec));
+                            uz.sentinel.guard.paper.util.Threads.kick(targetPlayer, plugin.getPunishmentFormatter().buildBanScreen(rec));
                         }
                     });
                     player.closeInventory();
@@ -275,7 +275,7 @@ public class GUIListener implements Listener {
                             entry.getPlayerUuid(), entry.getPlayerName(), ip, player, "Shubhali faoliyat / Bag", 7 * 24 * 60 * 60 * 1000L, false, rec -> {
                         plugin.getPunishmentFormatter().broadcastPunishment(rec);
                         if (targetPlayer != null && targetPlayer.isOnline() && plugin.getPunishmentManager().enforcesBans()) {
-                            targetPlayer.kickPlayer(plugin.getPunishmentFormatter().buildBanScreen(rec));
+                            uz.sentinel.guard.paper.util.Threads.kick(targetPlayer, plugin.getPunishmentFormatter().buildBanScreen(rec));
                         }
                     });
                     player.closeInventory();
@@ -285,7 +285,7 @@ public class GUIListener implements Listener {
                             entry.getPlayerUuid(), entry.getPlayerName(), ip, player, "Cheat / Noqonuniy dasturlar", 30L * 24 * 60 * 60 * 1000L, false, rec -> {
                         plugin.getPunishmentFormatter().broadcastPunishment(rec);
                         if (targetPlayer != null && targetPlayer.isOnline() && plugin.getPunishmentManager().enforcesBans()) {
-                            targetPlayer.kickPlayer(plugin.getPunishmentFormatter().buildBanScreen(rec));
+                            uz.sentinel.guard.paper.util.Threads.kick(targetPlayer, plugin.getPunishmentFormatter().buildBanScreen(rec));
                         }
                     });
                     player.closeInventory();
@@ -295,7 +295,7 @@ public class GUIListener implements Listener {
                             entry.getPlayerUuid(), entry.getPlayerName(), ip, player, "Cheat / Serverga zarar yetkazish", -1, false, rec -> {
                         plugin.getPunishmentFormatter().broadcastPunishment(rec);
                         if (targetPlayer != null && targetPlayer.isOnline() && plugin.getPunishmentManager().enforcesBans()) {
-                            targetPlayer.kickPlayer(plugin.getPunishmentFormatter().buildBanScreen(rec));
+                            uz.sentinel.guard.paper.util.Threads.kick(targetPlayer, plugin.getPunishmentFormatter().buildBanScreen(rec));
                         }
                     });
                     player.closeInventory();
@@ -307,7 +307,7 @@ public class GUIListener implements Listener {
                                 targetPlayer.getUniqueId(), targetPlayer.getName(), ip, player, kickReason, 0, false,
                                 rec -> plugin.getPunishmentFormatter().broadcastPunishment(rec));
                         plugin.getFreezeManager().markStaffKick(targetPlayer.getUniqueId()); // a staff kick keeps a freeze, no auto-ban
-                        targetPlayer.kickPlayer(config.colorize("&c" + kickReason));
+                        uz.sentinel.guard.paper.util.Threads.kick(targetPlayer, config.colorize("&c" + kickReason));
                         player.closeInventory();
                     } else {
                         player.sendMessage(config.getMessage("player-not-found"));

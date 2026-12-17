@@ -263,7 +263,7 @@ public class FreezeListener implements Listener {
 
     private void alert(String message) {
         for (Player staff : Bukkit.getOnlinePlayers()) {
-            if (staff.hasPermission("guard.staff") || staff.hasPermission("sus.admin") || staff.isOp()) staff.sendMessage(message);
+            if (staff.hasPermission("sentinel.guard.staff") || staff.hasPermission("sentinel.guard.sus") || staff.isOp()) staff.sendMessage(message);
         }
         Bukkit.getConsoleSender().sendMessage(message);
     }
@@ -281,7 +281,7 @@ public class FreezeListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
         if (plugin.getNetwork() == null && plugin.getFreezeManager().wasFrozen(event.getPlayer().getUniqueId())) {
-            Bukkit.getScheduler().runTask(plugin, () -> plugin.getFreezeManager().freezePlayer(event.getPlayer(), null));
+            uz.sentinel.common.Sched.entity(plugin, event.getPlayer(), () -> plugin.getFreezeManager().freezePlayer(event.getPlayer(), null));
         }
     }
 }
