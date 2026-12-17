@@ -47,9 +47,9 @@ public final class GuardCommand {
     private Map<String, Object> stats() {
         Map<String, Object> out = new LinkedHashMap<>();
         PunishmentManager pm = plugin.getPunishmentManager();
-        out.put("Faol banlar", pm.getGlobalActiveBans() + " ta");
-        out.put("Faol mutelar", pm.getGlobalActiveMutes() + " ta");
-        out.put("Muzlatilganlar", plugin.getFreezeManager().getFrozenPlayers().size() + " ta");
+        out.put("Faol banlar", pm.getGlobalActiveBans());
+        out.put("Faol mutelar", pm.getGlobalActiveMutes());
+        out.put("Muzlatilganlar", plugin.getFreezeManager().getFrozenPlayers().size());
         return out;
     }
 
