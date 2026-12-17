@@ -257,6 +257,10 @@ def main():
             config = config.replace('username: "sentinelguard"', f'username: "{args.db_user}"', 1)
             config = config.replace('password: ""', f'password: "{args.db_password}"', 1)
             config = config.replace('poll-interval-ticks: 40', 'poll-interval-ticks: 10', 1)
+            # Every probe client joins from 127.0.0.1; the per-IP account limit (2.7.0) would refuse the fourth.
+            if config.count('  per-ip: []') != 1:
+                raise RuntimeError('Could not lift the IP limit for 127.0.0.1 in the default config.yml')
+            config = config.replace('  per-ip: []', '  per-ip: ["127.0.0.1=0"]', 1)
             if args.redis_uri:
                 config, redis_edits = re.subn(r'(  redis:\n    enabled: )false(\n(?:    #[^\n]*\n)*    uri: )"[^"]*"',
                                               lambda m: f'{m.group(1)}true{m.group(2)}"{args.redis_uri}"', config, count=1)
