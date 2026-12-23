@@ -516,8 +516,17 @@ def ip_rules(r):
     check('shared-ip-ban-needs-force', helper.expect(r'umumiy IP', 8, m) is not None)
     time.sleep(1)
     check('shared-ip-ban-not-created', 'banned=false' in r.state('AltOne'))
+    # protected staff on the same address: a helper cannot ban it, by name or by address, not even with -f
+    staff = r.bot('Mod')
+    for target in ('AltOne', '::1'):
+        m = helper.mark()
+        helper.send(f'cmd ipban {target} 1d evasion -f')
+        check('ip-ban-on-staff-address-refused-' + ('name' if target == 'AltOne' else 'address'), helper.expect(r'himoyalangan xodim', 8, m) is not None)
+    time.sleep(1)
+    check('ip-ban-on-staff-address-not-created', 'banned=false' in r.state('AltOne'))
+    staff.send('quit'); r.gone('Mod')
     m, ms = bots[1].mark(), r.s.mark()
-    helper.send('cmd ipban AltOne 1d evasion -f')
+    r.cmd('ipban AltOne 1d evasion -f')
     # the bot may lose the race to read the kick packet (write EPIPE); the server's own log is the proof
     other = names[1]
     kicked = bots[1].expect(r'^KICK ', 10, m) is not None or \

@@ -154,6 +154,10 @@ public class GUIListener implements Listener {
                     player.sendMessage(config.getMessage("player-not-found"));
                 }
             } else if (rawSlot == 13) { // TP Here
+                if (plugin.isImmune(player, entry.getPlayerUuid())) {
+                    player.sendMessage(config.getMessage("cannot-target-staff"));
+                    return;
+                }
                 if (targetPlayer != null && targetPlayer.isOnline()) {
                     uz.sentinel.guard.paper.util.Threads.teleport(targetPlayer, player.getLocation());
                     player.sendMessage(config.getMessage("teleport-target-to-me").replace("{player}", targetPlayer.getName()));

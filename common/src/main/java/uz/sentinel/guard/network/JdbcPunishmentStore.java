@@ -293,10 +293,16 @@ public final class JdbcPunishmentStore {
             s.setLong(1, sequence);
             try (ResultSet rs = s.executeQuery()) {
                 while (rs.next()) {
-                    String player = rs.getString("player_uuid"), punishment = rs.getString("punishment_id");
-                    events.add(new OutboxEvent(rs.getLong("sequence_id"), UUID.fromString(rs.getString("event_id")),
-                        punishment == null ? null : UUID.fromString(punishment), player == null ? null : UUID.fromString(player),
-                        rs.getString("ip"), OutboxEvent.Action.valueOf(rs.getString("action")), Instant.ofEpochMilli(rs.getLong("created_ms"))));
+                    long id = rs.getLong("sequence_id");
+                    String event = rs.getString("event_id"), player = rs.getString("player_uuid"), punishment = rs.getString("punishment_id");
+                    String ip = rs.getString("ip"), action = rs.getString("action");
+                    Instant at = Instant.ofEpochMilli(rs.getLong("created_ms"));
+                    try {
+                        events.add(new OutboxEvent(id, UUID.fromString(event), punishment == null ? null : UUID.fromString(punishment),
+                            player == null ? null : UUID.fromString(player), ip, OutboxEvent.Action.valueOf(action), at));
+                    } catch (IllegalArgumentException | NullPointerException unreadable) { // one bad row must not stop every later change
+                        events.add(new OutboxEvent(id, null, null, null, ip, OutboxEvent.Action.UNKNOWN, at));
+                    }
                 }
             }
         }

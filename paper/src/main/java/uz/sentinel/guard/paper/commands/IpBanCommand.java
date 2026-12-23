@@ -73,6 +73,10 @@ public class IpBanCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(config.getPrefix() + config.colorize("&cO'yinchining IP manzili topilmadi!"));
             return;
         }
+        if (staffOn(sender, ip)) {
+            sender.sendMessage(config.getPrefix() + config.colorize("&cBu IP manzildan himoyalangan xodim (Admin/Staff) foydalanadi; IP-ban uni ham bloklaydi. Kerak bo'lsa konsoldan bajaring."));
+            return;
+        }
         // A shared address (CGNAT, school, cafe, VPN exit) carries many unrelated players: banning it bans them all.
         int accounts = plugin.getAltManager().accountsOn(ip);
         int sharedAt = plugin.getConfig().getInt("alts.shared-ip-accounts", 6);
@@ -92,6 +96,17 @@ public class IpBanCommand implements CommandExecutor, TabCompleter {
                 }
             }
         });
+    }
+
+    /** An IP ban also hits everyone else on the address: refused when protected staff is on it now or last joined from it. */
+    private boolean staffOn(CommandSender sender, String ip) {
+        for (UUID known : plugin.getAltManager().getAltsByIp(ip)) {
+            if (IpAddresses.sameNetwork(ip, plugin.getAltManager().getLatestIp(known)) && plugin.isImmune(sender, known)) return true;
+        }
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (IpAddresses.sameNetwork(ip, DataFiles.ip(p)) && plugin.isImmune(sender, p.getUniqueId())) return true;
+        }
+        return false;
     }
 
     @Override

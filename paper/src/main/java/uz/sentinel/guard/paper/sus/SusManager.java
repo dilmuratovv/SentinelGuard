@@ -199,8 +199,7 @@ public class SusManager {
         if (!this.dataFile.exists()) {
             return;
         }
-        YamlConfiguration dataConfig = YamlConfiguration.loadConfiguration(this.dataFile);
-        ConfigurationSection playersSec = dataConfig.getConfigurationSection("players");
+        ConfigurationSection playersSec = DataFiles.load(this.dataFile, "players", this.plugin.getLogger());
         if (playersSec == null) {
             return;
         }
@@ -308,7 +307,7 @@ public class SusManager {
                 data = dataConfig.saveToString();
             }
             try {
-                DataFiles.writeAtomically(this.dataFile, data);
+                DataFiles.save(this.dataFile, data);
             } catch (IOException ex) {
                 dirty.set(true);
                 this.plugin.getLogger().log(Level.SEVERE, "Could not save sus_data.yml", ex);

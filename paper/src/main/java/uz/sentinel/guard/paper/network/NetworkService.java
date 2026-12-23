@@ -8,6 +8,7 @@ import uz.sentinel.guard.network.JdbcPunishmentStore;
 import uz.sentinel.guard.network.NetworkPlayer;
 import uz.sentinel.guard.network.NetworkPunishment;
 import uz.sentinel.guard.network.NetworkSus;
+import uz.sentinel.guard.network.OutboxCursor;
 import uz.sentinel.guard.network.OutboxEvent;
 import uz.sentinel.guard.network.ServerScope;
 import uz.sentinel.guard.paper.GuardPlugin;
@@ -43,7 +44,7 @@ public final class NetworkService implements AutoCloseable {
     private final JdbcPunishmentStore store;
     private final ThreadPoolExecutor executor;
     private final AtomicBoolean polling = new AtomicBoolean();
-    private volatile long lastSequence;
+    private final OutboxCursor cursor;
     private volatile boolean closed;
     private uz.sentinel.common.Sched.Task pollTask, pruneTask;
     private RedisBridge redis;
@@ -84,7 +85,7 @@ public final class NetworkService implements AutoCloseable {
             ready.registerServer(scope, Instant.now()); // proxy and other servers learn what this server enforces
             this.store = ready;
             this.pool = created;
-            this.lastSequence = ready.latestSequence();
+            this.cursor = OutboxCursor.atEnd(ready);
         } catch (Exception e) {
             created.close();
             executor.shutdownNow();
@@ -125,7 +126,7 @@ public final class NetworkService implements AutoCloseable {
     /** Whether punishments of this type are enforced, and therefore announced, here. */
     public boolean enforces(NetworkPunishment.Type type) { return scope.enforces(type); }
     public JdbcPunishmentStore store() { return store; }
-    public long lastSequence() { return lastSequence; }
+    public long lastSequence() { return cursor.last(); }
     public boolean redisConnected() { return redis != null && redis.connected(); }
 
     /** Runs blocking SQL on the database executor. */
@@ -160,30 +161,38 @@ public final class NetworkService implements AutoCloseable {
 
     private record Changes(List<NetworkPunishment> punishments, List<NetworkPlayer> players, Map<UUID, Optional<NetworkSus>> sus) {}
 
+    private interface Row<T> { Optional<T> of(UUID id) throws java.sql.SQLException; }
+
+    /** A row that cannot be parsed is logged and skipped, so it does not stop every later change. A database error is retried. */
+    private <T> Optional<T> read(String what, UUID id, Row<T> row) throws java.sql.SQLException {
+        try {
+            return row.of(id);
+        } catch (RuntimeException e) {
+            plugin.getLogger().log(Level.WARNING, "Skipped the " + what + " row " + id + ": it cannot be read", e);
+            return Optional.empty();
+        }
+    }
+
     /** Reads committed outbox events and applies them; safe to call from any thread. */
     public void poll() {
         if (closed || !polling.compareAndSet(false, true)) return;
         submit(s -> {
             List<NetworkPunishment> punishments = new ArrayList<>();
             Set<UUID> players = new LinkedHashSet<>(), sus = new LinkedHashSet<>();
-            long sequence = lastSequence;
-            while (true) {
-                List<OutboxEvent> events = s.outboxAfter(sequence, 500);
-                for (OutboxEvent event : events) {
-                    switch (event.action()) {
-                        case CREATED, REVOKED -> { if (event.punishmentId() != null) s.find(event.punishmentId()).ifPresent(punishments::add); }
-                        case PLAYER -> { if (event.player() != null) players.add(event.player()); }
-                        case SUS -> { if (event.player() != null) sus.add(event.player()); }
-                    }
-                    sequence = event.sequence();
+            List<OutboxEvent> events = cursor.unread();
+            for (OutboxEvent event : events) {
+                switch (event.action()) {
+                    case CREATED, REVOKED -> { if (event.punishmentId() != null) read("punishment", event.punishmentId(), s::find).ifPresent(punishments::add); }
+                    case PLAYER -> { if (event.player() != null) players.add(event.player()); }
+                    case SUS -> { if (event.player() != null) sus.add(event.player()); }
+                    case UNKNOWN -> plugin.getLogger().warning("Skipped outbox row " + event.sequence() + ": this version cannot read it.");
                 }
-                if (events.size() < 500) break;
             }
             List<NetworkPlayer> playerRows = new ArrayList<>();
-            for (UUID id : players) s.player(id).ifPresent(playerRows::add);
+            for (UUID id : players) read("player", id, s::player).ifPresent(playerRows::add);
             Map<UUID, Optional<NetworkSus>> susRows = new LinkedHashMap<>();
             for (UUID id : sus) susRows.put(id, s.sus(id));
-            lastSequence = sequence;
+            events.forEach(cursor::done);
             return new Changes(punishments, playerRows, susRows);
         }).whenComplete((changes, error) -> {
             polling.set(false);

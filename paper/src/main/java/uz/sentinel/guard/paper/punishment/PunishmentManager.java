@@ -176,7 +176,7 @@ public class PunishmentManager {
 
         // Deactivate previous active punishments of same type if applicable
         if (type == PunishmentType.BAN || type == PunishmentType.IP_BAN) {
-            getActiveBans(targetUuid, cleanIp).forEach(p -> deindexPunishment(p, "System", "Yangi jazo bilan almashtirildi"));
+            replacedBans(type, targetUuid, cleanIp).forEach(p -> deindexPunishment(p, "System", "Yangi jazo bilan almashtirildi"));
         } else if (type == PunishmentType.MUTE) {
             getActiveMutes(targetUuid).forEach(p -> deindexPunishment(p, "System", "Yangi jazo bilan almashtirildi"));
         }
@@ -479,11 +479,19 @@ public class PunishmentManager {
         return null;
     }
 
-    public List<PunishmentRecord> getActiveBans(UUID targetUuid, String ip) {
+    /**
+     * The active bans a new local ban supersedes, by the same rule as JdbcPunishmentStore.create: the target's own bans,
+     * and for an IP ban also the IP bans on that address. An account ban never touches the ban of somebody else who
+     * shares the address.
+     */
+    private List<PunishmentRecord> replacedBans(PunishmentType type, UUID targetUuid, String ip) {
         List<PunishmentRecord> list = new ArrayList<>(2);
-        PunishmentRecord ban = getActiveBan(targetUuid, ip);
-        if (ban != null) {
-            list.add(ban);
+        for (PunishmentRecord rec : punishmentsById.values()) {
+            if (!rec.isActive() || (rec.getType() != PunishmentType.BAN && rec.getType() != PunishmentType.IP_BAN)) continue;
+            boolean account = targetUuid != null && targetUuid.equals(rec.getTargetUuid());
+            boolean address = type == PunishmentType.IP_BAN && rec.getType() == PunishmentType.IP_BAN
+                    && IpAddresses.sameNetwork(ip, rec.getTargetIp());
+            if (account || address) list.add(rec);
         }
         return list;
     }
@@ -840,8 +848,7 @@ public class PunishmentManager {
         clearCache();
 
         if (!file.exists()) return;
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
-        ConfigurationSection sec = config.getConfigurationSection("punishments");
+        ConfigurationSection sec = DataFiles.load(file, "punishments", plugin.getLogger());
         if (sec == null) return;
 
         int maxId = 1000;
@@ -899,7 +906,7 @@ public class PunishmentManager {
                 data = config.saveToString();
             }
             try {
-                DataFiles.writeAtomically(file, data);
+                DataFiles.save(file, data);
             } catch (IOException e) {
                 dirty.set(true);
                 plugin.getLogger().log(Level.SEVERE, "Could not save punishments.yml", e);

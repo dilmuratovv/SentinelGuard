@@ -1,13 +1,14 @@
 package uz.sentinel.guard.paper.mods;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
@@ -36,12 +37,12 @@ public final class ModGuard implements Listener {
     private volatile int delayTicks;
     /** Human-readable mod names by namespace / channel / "brand:x" (mods.display-names), lower case keys. */
     private volatile Map<String, String> names = Map.of();
-    private final Map<UUID, uz.sentinel.common.Sched.Task> rechecks = new HashMap<>();
+    private final Map<UUID, uz.sentinel.common.Sched.Task> rechecks = new ConcurrentHashMap<>();
     /** Players already handled this session (one alert / kick per player, not one per channel). */
-    private final Set<UUID> handled = new HashSet<>();
-    private long detections, kicks;
+    private final Set<UUID> handled = ConcurrentHashMap.newKeySet();
+    private final AtomicLong detections = new AtomicLong(), kicks = new AtomicLong();
     /** Last staff alert per player and mod, and how many repeats were folded into the next one. */
-    private final Map<String, long[]> alerted = new HashMap<>();
+    private final Map<String, long[]> alerted = new ConcurrentHashMap<>();
     private volatile long mergeMillis = 60_000L;
 
     public ModGuard(GuardPlugin plugin) { this.plugin = plugin; }
@@ -138,7 +139,7 @@ public final class ModGuard implements Listener {
 
     private void inspect(Player p, String what, Optional<String> rule) {
         if (!enabled || rule.isEmpty() || !p.isOnline() || p.hasPermission(BYPASS) || !handled.add(p.getUniqueId())) return;
-        detections++;
+        detections.incrementAndGet();
         String ruleText = rule.get();
         String mod = displayName(ruleText);
         String clean = what.replaceAll("[^A-Za-z0-9:/._ -]", "?");
@@ -151,22 +152,22 @@ public final class ModGuard implements Listener {
         // the first alert goes out at once; a player who keeps rejoining with the same mod is folded into one later line
         long now = System.currentTimeMillis();
         long[] seen = alerted.computeIfAbsent(p.getUniqueId() + "|" + ruleText, k -> new long[] { 0, 0 });
-        boolean tell = seen[0] == 0 || now - seen[0] >= mergeMillis;
-        if (tell) {
-            if (seen[1] > 0) alert += cfg.colorize(" &8(+" + seen[1] + " marta)");
-            seen[0] = now;
-            seen[1] = 0;
+        long folded = -1; // -1: too soon, folded into the next alert
+        synchronized (seen) {
+            if (seen[0] == 0 || now - seen[0] >= mergeMillis) { folded = seen[1]; seen[0] = now; seen[1] = 0; }
+            else seen[1]++;
+        }
+        if (folded >= 0) {
+            if (folded > 0) alert += cfg.colorize(" &8(+" + folded + " marta)");
             for (Player staff : Bukkit.getOnlinePlayers()) {
                 if (staff != p && (staff.hasPermission(ALERTS) || staff.hasPermission("sentinel.guard.staff") || staff.hasPermission("sentinel.guard.admin"))) staff.sendMessage(alert);
             }
-        } else {
-            seen[1]++;
         }
         if (addSus && plugin.getSusManager() != null) {
             plugin.getSusManager().addSus(p.getUniqueId(), p.getName(), "Taqiqlangan mod: " + mod, "SentinelGuard", n -> { });
         }
         if (kick && !reloading) {
-            kicks++;
+            kicks.incrementAndGet();
             String msg = cfg.colorize(plugin.getConfig().getString("mods.kick-message",
                     "&cTaqiqlangan mod aniqlandi: &e{mod}\n&7Uni o'chirib, qaytadan kiring.").replace("{mod}", mod).replace("{rule}", ruleText));
             // not from inside the join or registration callback that found it

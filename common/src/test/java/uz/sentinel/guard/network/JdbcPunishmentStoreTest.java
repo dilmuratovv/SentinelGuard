@@ -109,6 +109,17 @@ class JdbcPunishmentStoreTest {
     assertEquals("admin", revoked.actor()); assertEquals("appeal", revoked.reason());
     assertFalse(store.revoke(mute.id(), by("admin")), "second revoke is a no-op");
   }
+  @Test void anUnreadableOutboxRowDoesNotStopTheRest() throws Exception {
+    var ds = source(); var store = store(ds); var cursor = OutboxCursor.atEnd(store);
+    store.create(of(NetworkPunishment.Type.BAN, UUID.randomUUID(), null, T0, null));
+    try (var c = ds.getConnection(); var s = c.createStatement()) {
+      s.executeUpdate("INSERT INTO sg_outbox (event_id,player_uuid,action,created_ms) VALUES ('" + UUID.randomUUID() + "',NULL,'NEWER',1)");
+    }
+    var ban = of(NetworkPunishment.Type.BAN, UUID.randomUUID(), null, T0, null); store.create(ban);
+    var events = cursor.unread();
+    assertEquals(List.of(OutboxEvent.Action.CREATED, OutboxEvent.Action.UNKNOWN, OutboxEvent.Action.CREATED), events.stream().map(OutboxEvent::action).toList());
+    assertEquals(ban.id(), events.get(2).punishmentId());
+  }
   @Test void ipBanDeniesOtherAccountsOnIpv6Address() throws Exception {
     var ds = source(); var store = store(ds); UUID owner = UUID.randomUUID(), alt = UUID.randomUUID();
     String ip = IpAddresses.normalize("[2001:DB8::1]:25565");

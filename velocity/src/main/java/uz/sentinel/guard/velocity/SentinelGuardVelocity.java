@@ -44,7 +44,7 @@ public final class SentinelGuardVelocity {
     private final Path directory;
     private final AtomicBoolean polling = new AtomicBoolean();
     private volatile JdbcPunishmentStore store;
-    private volatile long lastSequence;
+    private volatile OutboxCursor cursor;
     private volatile boolean denyOnError = true;
     /** Per-server punishment scope published by the Paper servers (sg_servers), keyed by Paper server-id. */
     private volatile Map<String, ServerScope> scopes = Map.of();
@@ -153,7 +153,7 @@ public final class SentinelGuardVelocity {
             try {
                 JdbcPunishmentStore ready = new JdbcPunishmentStore(created);
                 ready.initialize();
-                lastSequence = ready.latestSequence();
+                cursor = OutboxCursor.atEnd(ready);
                 scopes = scopeMap(ready.servers());
                 pool = created;
                 store = ready;
@@ -366,17 +366,21 @@ public final class SentinelGuardVelocity {
         JdbcPunishmentStore current = store;
         if (current == null || !polling.compareAndSet(false, true)) return;
         try {
-            List<OutboxEvent> events = current.outboxAfter(lastSequence, 500);
+            OutboxCursor from = cursor;
             Instant now = Instant.now();
-            for (OutboxEvent e : events) {
+            for (OutboxEvent e : from.unread()) {
                 // PLAYER and SUS events carry no punishment id; only CREATED rows concern the proxy.
                 if (e.action() == OutboxEvent.Action.CREATED && e.punishmentId() != null) {
-                    current.find(e.punishmentId()).ifPresent(p -> {
-                        if (p.type() == NetworkPunishment.Type.KICK) kick(p, now);
-                        else if (p.activeAt(now)) enforce(p);
-                    });
+                    try {
+                        current.find(e.punishmentId()).ifPresent(p -> {
+                            if (p.type() == NetworkPunishment.Type.KICK) kick(p, now);
+                            else if (p.activeAt(now)) enforce(p);
+                        });
+                    } catch (RuntimeException unreadable) { // skipped: one bad row must not stop every later ban
+                        logger.warn("Skipped punishment {}: it cannot be applied", e.punishmentId(), unreadable);
+                    }
                 }
-                lastSequence = e.sequence();
+                from.done(e);
             }
         } catch (Exception e) {
             logger.warn("Outbox poll failed; will retry", e);
@@ -458,7 +462,7 @@ public final class SentinelGuardVelocity {
     private final class StatusCommand implements SimpleCommand {
         @Override public void execute(Invocation invocation) {
             JdbcPunishmentStore current = store;
-            invocation.source().sendMessage(Component.text("SentinelGuard proxy: " + (current == null ? "database NOT connected (logins " + (denyOnError ? "denied" : "allowed") + ")" : "connected, outbox sequence " + lastSequence),
+            invocation.source().sendMessage(Component.text("SentinelGuard proxy: " + (current == null ? "database NOT connected (logins " + (denyOnError ? "denied" : "allowed") + ")" : "connected, outbox sequence " + cursor.last()),
                     current == null ? NamedTextColor.RED : NamedTextColor.GREEN));
         }
         @Override public boolean hasPermission(Invocation invocation) {

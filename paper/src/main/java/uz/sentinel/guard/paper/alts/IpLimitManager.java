@@ -131,7 +131,7 @@ public final class IpLimitManager {
     private synchronized void load() {
         local.clear();
         if (!file.exists()) return;
-        ConfigurationSection players = YamlConfiguration.loadConfiguration(file).getConfigurationSection("players");
+        ConfigurationSection players = DataFiles.load(file, "players", plugin.getLogger());
         if (players == null) return;
         for (String key : players.getKeys(false)) {
             try {
@@ -150,6 +150,7 @@ public final class IpLimitManager {
             if (!dirty) return;
             dirty = false;
             YamlConfiguration out = new YamlConfiguration();
+            out.createSection("players"); // present even without slots, so an empty list is not taken for a damaged file
             for (IpLimit.Slot s : local.values()) {
                 String key = "players." + s.player();
                 out.set(key + ".name", s.name());
@@ -159,7 +160,7 @@ public final class IpLimitManager {
             data = out.saveToString();
         }
         try {
-            DataFiles.writeAtomically(file, data);
+            DataFiles.save(file, data);
         } catch (IOException e) {
             synchronized (this) { dirty = true; }
             plugin.getLogger().log(Level.SEVERE, "Could not save ip_slots.yml", e);

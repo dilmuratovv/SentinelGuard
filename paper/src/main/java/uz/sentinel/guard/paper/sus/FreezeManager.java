@@ -2,12 +2,14 @@ package uz.sentinel.guard.paper.sus;
 
 import uz.sentinel.guard.paper.GuardPlugin;
 import uz.sentinel.guard.paper.config.ConfigManager;
+import uz.sentinel.guard.paper.util.DataFiles;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.io.File;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -15,7 +17,7 @@ public class FreezeManager {
     private final GuardPlugin plugin;
     private final Set<UUID> frozenPlayers = ConcurrentHashMap.newKeySet();
     private final Map<UUID, Location> freezeLocations = new ConcurrentHashMap<>();
-    /** Standalone mode: frozen players who left without a ban (kick, lost connection); frozen again on return. */
+    /** Standalone mode: frozen players who left without a ban (kick, lost connection, server stop or crash); frozen again on return. */
     private final Set<UUID> pendingRefreeze = ConcurrentHashMap.newKeySet();
     /** Whether each frozen player could fly before (frozen in mid-air they get flight so they are not kicked). */
     private final Map<UUID, Boolean> hadFlight = new ConcurrentHashMap<>();
@@ -24,6 +26,8 @@ public class FreezeManager {
 
     public FreezeManager(GuardPlugin plugin) {
         this.plugin = plugin;
+        this.file = new File(plugin.getDataFolder(), "frozen.yml");
+        this.pendingRefreeze.addAll(read(this.file, plugin.getLogger()));
         this.startAlertTask();
         // Pulls frozen players back (riptide, knockback, a vehicle they were already in) and out of vehicles.
         this.watchdog = uz.sentinel.common.Sched.globalTimer(this.plugin, () -> {
@@ -43,10 +47,43 @@ public class FreezeManager {
         }, 10L, 10L);
     }
 
+    /** Standalone mode: who is frozen, so a restart does not let them go (a network keeps this in the database). */
+    private final File file;
+
+    static Set<UUID> read(File file, java.util.logging.Logger logger) {
+        Set<UUID> out = new HashSet<>();
+        if (!file.exists()) return out;
+        var section = DataFiles.load(file, "frozen", logger);
+        if (section != null) for (String key : section.getKeys(false)) {
+            try { out.add(UUID.fromString(key)); } catch (IllegalArgumentException ignored) { /* not a player */ }
+        }
+        return out;
+    }
+
+    static void write(File file, Collection<UUID> frozen) throws java.io.IOException {
+        var yaml = new org.bukkit.configuration.file.YamlConfiguration();
+        var section = yaml.createSection("frozen");
+        for (UUID uuid : frozen) section.set(uuid.toString(), true);
+        DataFiles.save(file, yaml.saveToString());
+    }
+
+    private synchronized void save() {
+        if (this.plugin.getNetwork() != null) return;
+        Set<UUID> all = new TreeSet<>(this.frozenPlayers);
+        all.addAll(this.pendingRefreeze);
+        try {
+            write(this.file, all);
+        } catch (java.io.IOException e) {
+            this.plugin.getLogger().warning("Could not save frozen.yml: " + e);
+        }
+    }
+
     public boolean wasFrozen(UUID uuid) {
         uz.sentinel.common.Sched.Task deadline = this.returnDeadlines.remove(uuid);
         if (deadline != null) deadline.cancel();
-        return this.pendingRefreeze.remove(uuid);
+        boolean was = this.pendingRefreeze.remove(uuid);
+        if (was) save();
+        return was;
     }
 
     private final Set<UUID> staffKicks = ConcurrentHashMap.newKeySet();
@@ -82,6 +119,7 @@ public class FreezeManager {
         player.setVelocity(new org.bukkit.util.Vector());
         this.frozenPlayers.add(player.getUniqueId());
         this.freezeLocations.put(player.getUniqueId(), player.getLocation().clone());
+        save();
         if (!player.isOnGround() && !player.getAllowFlight()) {
             this.hadFlight.put(player.getUniqueId(), false);
             player.setAllowFlight(true); // held in mid-air: without this the server kicks them for flying
@@ -107,6 +145,7 @@ public class FreezeManager {
         this.frozenPlayers.remove(player.getUniqueId());
         this.freezeLocations.remove(player.getUniqueId());
         this.pendingRefreeze.remove(player.getUniqueId());
+        save();
         if (this.hadFlight.remove(player.getUniqueId()) != null) { player.setFlying(false); player.setAllowFlight(false); }
         ConfigManager config = this.plugin.getConfigManager();
         player.sendMessage(config.getPrefix() + config.colorize("&aMuzdan chiqarildingiz! Rahmat."));
@@ -125,6 +164,7 @@ public class FreezeManager {
         this.frozenPlayers.remove(uuid);
         this.freezeLocations.remove(uuid);
         if (keepForReturn) this.pendingRefreeze.add(uuid);
+        save();
     }
 
     /** Forgets a freeze for a player who is not online here (it was lifted elsewhere in the network). */

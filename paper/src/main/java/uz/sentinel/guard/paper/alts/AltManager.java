@@ -168,8 +168,7 @@ public class AltManager {
         if (!file.exists()) {
             return;
         }
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
-        ConfigurationSection sec = config.getConfigurationSection("players");
+        ConfigurationSection sec = DataFiles.load(file, "players", plugin.getLogger());
         if (sec == null) return;
 
         for (String uuidStr : sec.getKeys(false)) {
@@ -224,7 +223,7 @@ public class AltManager {
                 data = out.saveToString();
             }
             try {
-                DataFiles.writeAtomically(file, data);
+                DataFiles.save(file, data);
             } catch (IOException e) {
                 dirty.set(true);
                 plugin.getLogger().log(Level.SEVERE, "Could not save ip_history.yml", e);

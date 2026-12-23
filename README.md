@@ -65,7 +65,7 @@ Together: SentinelGuard adds the findings of SentinelAC, SentinelAD and Sentinel
 1. Download the Paper JAR from [Releases](https://github.com/dilmuratovv/SentinelGuard/releases).
 2. Put it in `plugins/` and restart.
 
-Data is stored in `punishments.yml`, `sus_data.yml` and `ip_history.yml` inside `plugins/SentinelGuard/`. Saves are asynchronous and atomic.
+Data is stored in `punishments.yml`, `sus_data.yml` and `ip_history.yml` inside `plugins/SentinelGuard/`. Saves are asynchronous and atomic. Each file has a last good copy (`.bak`): if a file is damaged (a YAML typo, a truncated file), it is kept as `.broken-<time>`, the last good copy is loaded instead and the console says so. To reset the data on purpose, delete the file.
 
 ### Network mode
 
@@ -135,7 +135,7 @@ Put the password in the URI and keep Redis off public networks.
 | `/sg mods <player>` | Client brand and announced mod channels, with the rule each one breaks. | `sentinel.guard.staff` |
 | `/ban <player> [duration] [reason] [-s]` | Ban a player. | `sentinel.guard.ban` |
 | `/unban <player> [reason] [-s]` | Remove a ban. | `sentinel.guard.unban` |
-| `/ipban <player\|ip> [duration] [reason] [-s]` | Ban an IP address. | `sentinel.guard.ipban` |
+| `/ipban <player\|ip> [duration] [reason] [-s]` | Ban an IP address. Refused (except from the console) when a protected staff member is on that address or last joined from it. | `sentinel.guard.ipban` |
 | `/unbanip <ip> [reason] [-s]` | Remove an IP ban. | `sentinel.guard.unbanip` |
 | `/mute <player> [duration] [reason] [-s]` · `/unmute` | Mute or unmute a player. | `sentinel.guard.mute` · `sentinel.guard.unmute` |
 | `/kick <player> [reason] [-s]` | Kick a player, on any server. | `sentinel.guard.kick` |
@@ -144,7 +144,7 @@ Put the password in the URI and keep Redis off public networks.
 | `/alts <player\|ip>` | Alternate accounts. | `sentinel.guard.alts` |
 | `/staffchat <message>` | Staff chat. | `sentinel.guard.staffchat` |
 | `/sus [reload]` · `/addsus <player> <reason>` · `/clearsus` | Suspicious players list. | `sentinel.guard.sus` |
-| `/freeze <player>` · `/unfreeze <player>` | Freeze a player; unfreeze also works while they are offline. | `sentinel.guard.freeze` |
+| `/freeze <player>` · `/unfreeze <player>` | Freeze a player; unfreeze also works while they are offline. A freeze also holds over a restart or crash. | `sentinel.guard.freeze` |
 | `/sgproxy` (Velocity) | Proxy connection status. | `sentinel.guard.proxy` (old: `sentinelguard.proxy.admin`) |
 
 Vanilla's ban commands are Guard commands too: `/ban`, `/ban-ip`, `/pardon`, `/pardon-ip` and their `/minecraft:` forms, from players, the console and command blocks, so no ban bypasses Guard's records and immunity. `/minecraft:kick` stays vanilla (anticheats use it; a frozen player kicked that way must come back or is banned).
