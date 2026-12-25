@@ -5,7 +5,7 @@ api-version: '${guard.api}'
 authors: [ azicoo ]
 website: https://github.com/dilmuratovv/SentinelGuard
 folia-supported: true
-softdepend: [ SentinelAC, SentinelAD, SentinelAX-ray, SentinelAE ]
+softdepend: [ SentinelAC, SentinelAD, SentinelAX-ray, SentinelAE, floodgate ]
 # Loaded by Paper's library loader from Maven Central; only used in network mode.
 libraries:
   - com.zaxxer:HikariCP:${hikari.version}

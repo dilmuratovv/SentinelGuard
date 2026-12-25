@@ -17,10 +17,12 @@ import java.util.regex.Pattern;
  * <p>Known names (online players, Guard's login records, punishment records, the server's user cache) resolve at once.
  * Anything else is looked up off the main thread (a Mojang profile request on online-mode or proxy-online servers)
  * and the command continues on the main thread. On an authenticating server an unknown name is reported as not found
- * instead of being punished under a made-up offline UUID that the real account would never match.
+ * instead of being punished under a made-up offline UUID that the real account would never match. The same goes for
+ * a Bedrock (Floodgate) name: its UUID comes from the Xbox account and is only known once the player has joined.
  */
 public final class Targets {
     private static final Pattern NAME = Pattern.compile("^[A-Za-z0-9_.]{1,16}$");
+    private static final Pattern JAVA_NAME = Pattern.compile("^[A-Za-z0-9_]{1,16}$");
     private static volatile Boolean authenticating;
 
     private Targets() {}
@@ -41,7 +43,8 @@ public final class Targets {
             }
         }
         OfflinePlayer cached = Bukkit.getOfflinePlayerIfCached(name);
-        if (cached != null) return new Resolved(cached.getUniqueId(), cached.getName() != null ? cached.getName() : name);
+        // an earlier lookup by name leaves a made-up offline UUID (version 3) for a Bedrock name in the server's cache
+        if (cached != null && !(cached.getUniqueId().version() == 3 && bedrockName(name, floodgatePrefix()))) return new Resolved(cached.getUniqueId(), cached.getName() != null ? cached.getName() : name);
         return null;
     }
 
@@ -51,6 +54,12 @@ public final class Targets {
         if (now != null) {
             // the staff check in {@code then} must not wait on LuckPerms storage on the main thread
             plugin.getStaffRegistry().whenKnown(now.uuid(), () -> then.accept(now.uuid(), now.name()));
+            return;
+        }
+        if (bedrockName(name, floodgatePrefix())) {
+            String text = plugin.getConfigManager().getMessage("bedrock-not-seen");
+            if (text.isEmpty()) text = plugin.getConfigManager().getPrefix() + plugin.getConfigManager().colorize(BEDROCK_NOT_SEEN); // config from before 3.0.1
+            sender.sendMessage(text.replace("{player}", name));
             return;
         }
         if (!NAME.matcher(name).matches()) {
@@ -75,6 +84,25 @@ public final class Targets {
                 plugin.getStaffRegistry().whenKnown(result.getUniqueId(), () -> then.accept(result.getUniqueId(), shown));
             });
         });
+    }
+
+    private static final String BEDROCK_NOT_SEEN = "&e{player} &cBedrock o'yinchisi va bu serverga hali kirmagan, shuning uchun hech narsa qilinmadi. U bir marta kirgach qayta urining.";
+
+    /** A Floodgate name: it starts with Floodgate's prefix, or has the default prefix's dot, which no Java name has. */
+    static boolean bedrockName(String name, String prefix) {
+        return name.startsWith(".") || (prefix != null && !prefix.isEmpty() && name.startsWith(prefix) && name.length() > prefix.length()
+                && !JAVA_NAME.matcher(prefix).matches());
+    }
+
+    /** Floodgate's configured name prefix, or null when Floodgate is not on this server. */
+    private static String floodgatePrefix() {
+        if (!Bukkit.getPluginManager().isPluginEnabled("floodgate")) return null;
+        try {
+            Class<?> api = Class.forName("org.geysermc.floodgate.api.FloodgateApi");
+            return (String) api.getMethod("getPlayerPrefix").invoke(api.getMethod("getInstance").invoke(null));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return null;
+        }
     }
 
     /** Whether player UUIDs come from Mojang (online mode, or online mode behind a Velocity/Bungee proxy). */

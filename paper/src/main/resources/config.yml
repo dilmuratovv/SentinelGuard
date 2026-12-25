@@ -261,6 +261,7 @@ messages:
   cannot-target-staff: "&cBu o'yinchiga nisbatan ushbu amalni bajarib bo'lmaydi! (Admin/Staff himoyasi)"
   reload-success: "&aGuard sozlamalari va ma'lumotlari muvaffaqiyatli qayta yuklandi!"
   player-not-found: "&cO'yinchi topilmadi."
+  bedrock-not-seen: "&e{player} &cBedrock o'yinchisi va bu serverga hali kirmagan, shuning uchun hech narsa qilinmadi. U bir marta kirgach qayta urining."
   cannot-sus-admin: "&cBu o'yinchiga nisbatan ushbu amalni bajarib bo'lmaydi! (Admin/Staff himoyasi)"
   add-sus-usage: "&cSintaksis xato! Foydalanish: &f/addsus <o'yinchi> <sabab>"
   add-sus-success: "&aO'yinchi &e{player} &ashubhali ro'yxatga olindi! Sabab: &c{reason} &7(Jami: {count}x)"

@@ -133,7 +133,7 @@ Put the password in the URI and keep Redis off public networks.
 |---|---|---|
 | `/sg status` · `stats` · `reload` · `import-legacy` · `version` · `help` | Plugin status, statistics, reload, legacy import, version, help. | `sentinel.guard.<sub>` (all in `sentinel.guard.admin`) |
 | `/sg mods <player>` | Client brand and announced mod channels, with the rule each one breaks. | `sentinel.guard.staff` |
-| `/ban <player> [duration] [reason] [-s]` | Ban a player. | `sentinel.guard.ban` |
+| `/ban <player> [duration] [reason] [-s]` | Ban a player. A Bedrock (Floodgate) player must have joined this server once; before that their account ID is unknown and the command says so. | `sentinel.guard.ban` |
 | `/unban <player> [reason] [-s]` | Remove a ban. | `sentinel.guard.unban` |
 | `/ipban <player\|ip> [duration] [reason] [-s]` | Ban an IP address. Refused (except from the console) when a protected staff member is on that address or last joined from it. | `sentinel.guard.ipban` |
 | `/unbanip <ip> [reason] [-s]` | Remove an IP ban. | `sentinel.guard.unbanip` |
